@@ -1,0 +1,46 @@
+/** Kingdom Reforged (v7): new weapon families, new spells, spell tomes and their saves. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {freshState,parseSave} from '../web/realm/economy.js';
+import {ARCHETYPES,WEAPONS,SPELLS,ENEMY_DEFS,stats,chooseArchetype,assignSpell,equipWeapon,buyWeapon,buyTome,tomePrice,knownSpells,knowsSpell,hurtHero,validHero,migrateHero,freshHero} from '../web/realm/rpg.js';
+import {createCombat} from '../web/realm/combat.js';
+
+const lcg=(seed=7)=>()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+function advance(c,seconds,dt=.05){for(let i=0;i<Math.round(seconds/dt);i++)c.update(dt);}
+function setup(archetype='wizard',{stamina=null}={}){const s=freshState();chooseArchetype(s,archetype);s.position={x:0,z:-60,yaw:0,pitch:0};const events=[];const c=createCombat({state:()=>s,world:{colliders:[]},emit:e=>events.push(e),stamina,random:lcg()});c.enemies.splice(0,c.enemies.length,...c.enemies.filter(e=>e.boss));return{s,h:s.hero,c,events};}
+let serial=500;
+function foe(kind,x,z,over={}){const d=ENEMY_DEFS[kind];return{...d,id:'hostile-'+serial++,kind,health:1000,maxHealth:1000,x,z,homeX:x,homeZ:z,heading:Math.PI,dead:false,freeze:100,iceLock:0,chill:0,burn:0,burnTick:0,burnDamage:0,poison:0,poisonDamage:0,bind:0,slow:0,stagger:0,windup:0,attackTime:100,flash:0,speed:0,poise:1e6,maxPoise:1e6,...over};}
+const give=(h,id)=>{if(!h.weapons.includes(id))h.weapons.push(id);h.equipped=id;h.cooldowns.attack=0;};
+function cast(f,id,slot=0){f.h.cooldowns[id]=0;f.h.mana=stats(f.h).mana;assert.equal(assignSpell(f.s,slot,id).ok,true,id);f.h.selected=slot;const r=f.c.cast(slot);assert.equal(r.ok,true,id);return r;}
+
+test('eight new weapon families join the armoury with models-ready data and fair prices',()=>{for(const id of ['rapier','halberd','flail','scythe','shortbow','repeater','orb','stormrod']){const w=WEAPONS[id];assert.ok(w,id);assert.ok(w.price>0&&!w.legendary,id);assert.ok(['melee','ranged','magic'].includes(w.kind));}const s=freshState();s.coins=5000;assert.equal(buyWeapon(s,'scythe').ok,true);assert.equal(s.hero.equipped,'scythe');});
+
+test('the rapier turns ripostes and backstabs into harder crits than a sword',()=>{const hit=(weapon)=>{const f=setup('human');give(f.h,weapon);const e=foe('goblin',0,-62);f.c.enemies.push(e);f.c.attack();return 1000-e.health;};const sword=hit('sword')/WEAPONS.sword.damage,rapier=hit('rapier')/WEAPONS.rapier.damage;assert.ok(Math.abs(rapier/sword-1.3)<1e-6,'backstab crit scales by the rapier bonus');});
+
+test('the war scythe heals for a share of the damage it deals',()=>{const f=setup('ogre');give(f.h,'scythe');f.h.health=50;const e=foe('goblin',0,-62.5,{heading:0});f.c.enemies.push(e);f.c.attack();const dealt=1000-e.health;assert.ok(dealt>0);assert.ok(Math.abs(f.h.health-(50+dealt*WEAPONS.scythe.lifesteal))<1e-6);});
+
+test('the repeater looses a three-bolt burst that spends three bolts',()=>{const f=setup('human');give(f.h,'repeater');f.h.bolts=10;assert.equal(f.c.attack().ok,true);advance(f.c,.3);assert.equal(f.h.bolts,7);assert.equal(f.events.filter(e=>e.type==='swing').length,3);});
+
+test('orb motes curve toward a foe that a straight shot would miss',()=>{const f=setup('wizard');give(f.h,'orb');const e=foe('goblin',3.2,-70);f.c.enemies.push(e);f.c.attack();advance(f.c,1.2);assert.ok(e.health<1000,'the seeking mote found its mark');const g=setup('wizard');give(g.h,'emberstaff');const e2=foe('goblin',3.2,-70);g.c.enemies.push(e2);g.c.attack();advance(g.c,1.2);assert.equal(e2.health,1000,'a straight bolt misses the same foe');});
+
+test('the tempest rod strikes instantly and forks to two more foes',()=>{const f=setup('wizard');give(f.h,'stormrod');const a=foe('goblin',0,-64),b=foe('goblin',2,-67),c=foe('goblin',-2,-68),far=foe('goblin',0,-90);f.c.enemies.push(a,b,c,far);assert.equal(f.c.attack().ok,true);for(const e of [a,b,c])assert.ok(e.health<1000);assert.equal(far.health,1000);assert.equal(f.c.projectiles.length,0);assert.equal(f.h.mana,stats(f.h).mana-WEAPONS.stormrod.mana);});
+
+test('wall of flame burns foes standing in the line across your path, and only them',()=>{const f=setup();const inside=foe('goblin',0,-66),beside=foe('goblin',0,-75);f.c.enemies.push(inside,beside);cast(f,'flamewall');advance(f.c,2);assert.ok(inside.health<1000);assert.ok(inside.burn>0);assert.equal(beside.health,1000);assert.ok(f.events.some(e=>e.type==='flamewall'));});
+
+test('glacial tomb freezes ordinary foes but only chills and slows a legend',()=>{const f=setup();const e=foe('goblin',0,-64,{freeze:0});f.c.enemies.push(e);cast(f,'glacier');assert.ok(e.iceLock>3);assert.ok(e.chill>0);const g=setup();const b=g.c.enemies.find(x=>x.boss==='frost');g.s.position={x:b.x,z:b.z+6,yaw:0,pitch:0};g.h.effects.grace=60;cast(g,'glacier');assert.equal(b.iceLock||0,0);assert.ok(b.chill>0&&b.slow>0);});
+
+test('gravity well drags foes in, then collapses for damage',()=>{const f=setup();f.s.position.pitch=-.3;const aim=f.c.aim;const e=foe('goblin',4,-66,{freeze:0});f.c.enemies.push(e);cast(f,'gravity');const z=f.c.zones.find(z=>z.id==='gravity');const d0=Math.hypot(e.x-z.x,e.z-z.z);advance(f.c,1);assert.ok(Math.hypot(e.x-z.x,e.z-z.z)<d0,'pulled inward');advance(f.c,2);assert.ok(e.health<1000);assert.ok(f.events.some(v=>v.type==='impact'&&v.spell==='gravity'));});
+
+test('judgement smites the faced foe with radiant light that undead fear',()=>{const f=setup();const sk=foe('skeleton',0,-64);f.c.enemies.push(sk);cast(f,'smite');const g=setup();const gb=foe('goblin',0,-64);g.c.enemies.push(gb);cast(g,'smite');assert.ok(1000-sk.health>(1000-gb.health)*1.4);});
+
+test('venom cloud poisons and slows what lingers inside',()=>{const f=setup();f.s.position.pitch=-.3;const e=foe('goblin',0,-64.5);f.c.enemies.push(e);cast(f,'venom');advance(f.c,1.2);assert.ok(e.poison>0);assert.ok(e.slow>0);assert.ok(e.health<1000);});
+
+test('mirror image lures ordinary foes, takes their blows and bursts; legends ignore it',()=>{const f=setup('elf');f.h.effects.grace=0;const wolf=foe('wolf',0,-75,{freeze:0,attackTime:0,speed:3});f.c.enemies.push(wolf);cast(f,'decoy');assert.ok(f.c.decoy);f.s.position={x:0,z:-40,yaw:0,pitch:0};const hp=f.h.health;advance(f.c,5);assert.equal(f.h.health,hp,'the hero is left alone');assert.ok(Math.hypot(wolf.x-0,wolf.z+60)<4,'the wolf went for the illusion');advance(f.c,3);assert.equal(f.c.decoy,null);assert.ok(f.events.some(e=>e.type==='decoy'&&e.phase==='end'));assert.ok(wolf.health<1000,'the burst hurt the wolf');});
+
+test('battle cry strengthens melee blows; stoneskin blunts damage and ailments',()=>{const base=()=>{const f=setup('human');give(f.h,'sword');const e=foe('goblin',0,-62.5,{heading:0});f.c.enemies.push(e);return{f,e};};const a=base();a.f.c.attack();const plain=1000-a.e.health;const b=base();cast(b.f,'battlecry');b.f.h.cooldowns.attack=0;b.f.c.attack();assert.ok(Math.abs((1000-b.e.health)/plain-1.25)<1e-6);const h=freshHero();h.archetype='ogre';h.health=200;const raw=hurtHero(structuredClone(h),40);h.effects.stoneskin=5;assert.ok(Math.abs(hurtHero(h,40)-raw*.6)<1e-6);const g=setup('ogre');cast(g,'stoneskin');g.h.effects.grace=0;const wolf=foe('frostwolf',0,-61,{freeze:0,attackTime:0});g.c.enemies.push(wolf);advance(g.c,1.5);assert.ok(!(g.h.effects.chill>0),'no chill while stoneskinned');});
+
+test('spell tomes teach any art beyond a calling once, persist, and can be bound',()=>{const s=freshState();chooseArchetype(s,'ogre');s.coins=1000;assert.equal(knowsSpell(s.hero,'meteor'),false);assert.equal(assignSpell(s,0,'meteor').ok,false);const price=tomePrice('meteor');assert.equal(buyTome(s,'meteor').ok,true);assert.equal(s.coins,1000-price);assert.deepEqual(s.hero.learned,['meteor']);assert.equal(buyTome(s,'meteor').ok,false);assert.equal(buyTome(s,'nova').ok,false,'already known by calling');assert.equal(assignSpell(s,0,'meteor').ok,true);const before=s.coins;for(const bad of ['constructor','__proto__','nope'])assert.equal(buyTome(s,bad).ok,false);assert.equal(s.coins,before);s.coins=1;assert.equal(buyTome(s,'frost').ok,false);chooseArchetype(s,'elf');assert.ok(knownSpells(s.hero).includes('meteor'),'tomes survive a change of calling');const back=parseSave(JSON.stringify(s));assert.deepEqual(back.hero.learned,['meteor']);});
+
+test('older heroes gain an empty tome list; malformed tome lists are rejected',()=>{const s=freshState();chooseArchetype(s,'human');delete s.hero.learned;const loaded=parseSave(JSON.stringify(s));assert.deepEqual(loaded.hero.learned,[]);for(const bad of [['meteor','meteor'],['fake'],'meteor',[1]]){const t=freshState();chooseArchetype(t,'human');t.hero.learned=bad;assert.equal(parseSave(JSON.stringify(t)),null,JSON.stringify(bad));}const u=freshState();chooseArchetype(u,'human');u.hero.slots[0]='meteor';assert.equal(parseSave(JSON.stringify(u)),null,'an unlearned spell cannot be bound');u.hero.learned=['meteor'];assert.ok(parseSave(JSON.stringify(u)));});
+
+test('every archetype casts every spell it knows, and the wizard knows all twenty-four',()=>{assert.equal(ARCHETYPES.wizard.spells.length,Object.keys(SPELLS).length);for(const id of Object.keys(ARCHETYPES))for(const sp of ARCHETYPES[id].spells){const f=setup(id);if(sp==='heal')f.h.health-=10;cast(f,sp);assert.equal(validHero(f.h),true,id+' '+sp);}});

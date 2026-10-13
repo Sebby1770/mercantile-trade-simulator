@@ -91,6 +91,14 @@ export function createAudio(settings){
   else if(t==='lightning'){if(ctx.currentTime<stormUntil&&gate('bolt',.09)){noise(.25,.26,7000);tone(120,.25,.12,'sawtooth',0,40,true);}}
   else if(t==='siphon'){if(!gate(t,.15))return;if(e.miss)tone(320,.25,.05,'sine',0,160,true);else{buzz(180,.55,.12,520,900);tone(660,.55,.06,'sine',.05,330,true);noise(.4,.1,1600);}}
   else if(t==='embers'){if(gate(t,.3))noise(.5,.16,1800);}
+  else if(t==='flamewall'){if(!gate(t,.4))return;noise(1.2,.32,1400);tone(90,.9,.18,'sawtooth',0,60,true);}
+  else if(t==='glacier'){if(!gate(t,.25))return;for(let i=0;i<4;i++)tone(1200+i*380,.5,.07,'sine',i*.04,1900+i*300,true);noise(.35,.2,6000);}
+  else if(t==='gravity'){if(!gate(t,.4))return;buzz(70,2.4,.16,30,300);tone(220,2.3,.06,'sine',0,55,true);}
+  else if(t==='smite'){if(!gate(t,.25))return;tone(880,.6,.1,'triangle',0,1320,true);tone(110,.7,.3,'sine',.05,45,true);noise(.5,.3,3000,.04);}
+  else if(t==='venom'){if(!gate(t,.4))return;noise(1,.18,700);buzz(160,.8,.06,120,500);}
+  else if(t==='battlecry'){if(!gate(t,.4))return;buzz(150,.8,.22,95,700);buzz(225,.7,.12,140,900,.05);noise(.4,.18,900);}
+  else if(t==='stoneskin'){if(!gate(t,.4))return;noise(.6,.3,500);tone(80,.5,.2,'sine',0,50,true);}
+  else if(t==='decoy'){if(!gate(t,.2))return;if(e.phase==='start')tone(520,.5,.08,'sine',0,1040,true);else if(!e.silent){noise(.4,.3,2400);tone(300,.4,.12,'triangle',0,90,true);}}
   else if(t==='hazard'){const st=e.style;if(e.phase==='start'){if(gate('hz-start',.12))tone(95,.25,.07,'triangle',0,150,true);}
    else if(e.phase==='resolve'&&gate('hz-'+st,.07)){
     if(st==='frost'){noise(.35,.3,6000);tone(2200,.25,.06,'triangle',0,700,true);tone(3100,.2,.04,'sine',.03,1200,true);}

@@ -1,5 +1,7 @@
 import * as T from '../vendor/three.module.js';
-import {projectedMaterial,terrainMaterial} from './materials.js';
+import {projectedMaterial,terrainMaterial,windUniform} from './materials.js';
+import {animalModel,animateAnimal,villagerModel,animateVillager} from './inhabitants.js';
+import {treeKit} from './flora.js';
 import {BOSSES} from './bosses.js';
 export const TOWNS = [
  {id:'eldermere',name:'Eldermere',tag:'THE MARKET TOWN',x:0,z:0,color:0xa15036},
@@ -58,8 +60,11 @@ const mats=new Map();let worldTextures={};const windTime={value:0};
 function material(color){if(!mats.has(color)){let m;
  const woodColors=[0x543b2b,0x987046,0x665038,0x745431,0xb39565,0x806b42];
  const stoneColors=[0x8b9085,0x92958a,0x606960,0x8f8870,0xa79c7c,0xb5a17a,0xb4a888,0xc0b490,0x9e987d];
- if(woodColors.includes(color)&&worldTextures.wood)m=projectedMaterial(0xe5d3b8,worldTextures.wood,.35);
- else if(stoneColors.includes(color)&&worldTextures.stone)m=projectedMaterial(0xd4d4c9,worldTextures.stone,.5);
+ if(color===0xe1d2a5&&worldTextures.plaster)m=projectedMaterial(0xfff6df,worldTextures.plaster,.65,worldTextures.plasterNormal);
+ else if(TOWNS.some(t=>t.color===color)&&worldTextures.roof)m=projectedMaterial(new T.Color(color).multiplyScalar(1.65),worldTextures.roof,.4,worldTextures.roofNormal);
+ else if([0xb5a17a,0xa79c7c,0xb4a888,0xc0b490,0x9e987d].includes(color)&&worldTextures.cobble)m=projectedMaterial(0xe1d3b8,worldTextures.cobble,.45,worldTextures.cobbleNormal);
+ else if(woodColors.includes(color)&&worldTextures.wood)m=projectedMaterial(0xe5d3b8,worldTextures.wood,.35,worldTextures.planksNormal);
+ else if(stoneColors.includes(color)&&worldTextures.stone)m=projectedMaterial(0xd4d4c9,worldTextures.stone,.5,worldTextures.stoneNormal);
  else m=new T.MeshStandardMaterial({color,roughness:.88});
  if([0x496437,0x658047,0x7a8c47,0x304f3d,0x416248,0x4c7050,0x3f5230,0x9a8f55].includes(color)){m.roughness=1;m.onBeforeCompile=shader=>{shader.uniforms.realmWindTime=windTime;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float realmWindTime;');shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=sin(realmWindTime*.7+position.y*2.)*.022*max(0.,position.y+1.);');};}
  mats.set(color,m);}return mats.get(color);}
@@ -100,12 +105,14 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
  disc(ice,TARN.x,TARN.z,TARN.radius+.8,.04);
  for(let i=0;i<22;i++){const t=i/22*Math.PI*2+random()*.2,r=TARN.radius+.6+random()*2.6,x=TARN.x+Math.cos(t)*r,z=TARN.z+Math.sin(t)*r;if(z>TARN.z+9&&Math.abs(x-RIVER.x)<9)continue;const s=.35+random()*.5,hh=1+random()*1.8;const m=piece(root,octaG,ice,x,heightAt(x,z)+hh*.35,z,s,hh,s*.8);m.rotation.set(Math.sin(t)*.35,random()*3,-Math.cos(t)*.35);if(i%2)sphere(root,snow,x+Math.cos(t)*1.2,heightAt(x,z)-.1,z+Math.sin(t)*1.2,.6+random()*.6,.3,.7);if(s>.62)obstacle(x,z,s,s);}
  // Distant mountain silhouettes beyond the rim, and cloud banks.
- for(let i=0;i<64;i++){const theta=i/64*Math.PI*2,r=335+random()*70,x=Math.cos(theta)*r,z=Math.sin(theta)*r,hh=70+random()*70,ww=38+random()*40;piece(root,coneG,[0x748a78,0x7d9181,0x6b8173][i%3],x,14+hh*.3,z,ww,hh,ww*(.85+random()*.3));}
+ for(let i=0;i<64;i++){const theta=i/64*Math.PI*2,r=335+random()*70,x=Math.cos(theta)*r,z=Math.sin(theta)*r,hh=38+random()*45,ww=55+random()*40;piece(root,coneG,[0x748a78,0x7d9181,0x6b8173][i%3],x,14+hh*.3,z,ww,hh,ww*(.85+random()*.3));}
  const cloudMat=new T.MeshStandardMaterial({color:0xf2f0d8,roughness:1,flatShading:true});for(let i=0;i<(textures.grass?0:26);i++){const g=placed(-280+random()*560,-280+random()*560);g.position.y=46+random()*20;for(let j=0;j<5;j++)sphere(g,cloudMat,j*6,random()*1.5,random()*3,9,2.3,5);}
- function tree(x,z,s=1,pine=false){const g=placed(x,z,random()*6);cylinder(g,0x665038,0,2*s,0,.22*s,4*s);if(pine){for(let k=0;k<3;k++)piece(g,coneG,[0x304f3d,0x416248,0x4c7050][k],0,(3+k*1.3)*s,0,(2.5-k*.45)*s,3.8*s,(2.5-k*.45)*s);}else{sphere(g,0x496437,0,4.9*s,0,2.7*s,2.8*s,2.7*s);sphere(g,0x658047,-1.6*s,4.1*s,.3*s,1.9*s,2.1*s,2*s);sphere(g,0x7a8c47,1.3*s,4.7*s,.5*s,1.8*s,2*s,1.8*s);}if(s>.6)obstacle(x,z,.5*s,.5*s);}
- function snowPine(x,z,s){const g=placed(x,z,random()*6);cylinder(g,0x665038,0,2*s,0,.22*s,4*s);for(let k=0;k<3;k++){const rr=(2.5-k*.45)*s;piece(g,coneG,frostPine,0,(3+k*1.3)*s,0,rr,3.8*s,rr);piece(g,coneG,snowCap,0,(3.74+k*1.3)*s,0,rr*.68,2.36*s,rr*.68);}if(s>.6)obstacle(x,z,.5*s,.5*s);}
+ const forest=treeKit();
+ function treeShape(g,type,s){const t=forest.types[type],scale=s*(type==='willow'?.75:.78);const trunk=new T.Mesh(t.trunk,t.trunkMaterial);trunk.scale.setScalar(scale);trunk.castShadow=trunk.receiveShadow=true;g.add(trunk);if(t.leaves){const leaves=new T.Mesh(t.leaves,t.leavesMaterial);leaves.scale.setScalar(scale);leaves.castShadow=leaves.receiveShadow=true;g.add(leaves);}}
+ function tree(x,z,s=1,pine=false){const g=placed(x,z,random()*6);treeShape(g,pine?'pine':Math.abs(Math.round(x+z))%5===0?'birch':'oak',s);if(s>.6)obstacle(x,z,.5*s,.5*s);}
+ function snowPine(x,z,s){const g=placed(x,z,random()*6);treeShape(g,'snowpine',s);if(s>.6)obstacle(x,z,.5*s,.5*s);}
  function deadTree(x,z,s){const g=placed(x,z,random()*6),lean=(random()-.5)*.25;const t=cylinder(g,deadwood,0,1.7*s,0,.2*s,3.4*s);t.rotation.z=lean;const top=[-lean*3.4*s,3.3*s,0];for(let k=0;k<3;k++){const th=k*2.1+random(),y=(1.8+k*.6)*s;beam(g,deadwood,[-lean*y,y,0],[Math.cos(th)*1.3*s,y+(.5+random()*.6)*s,Math.sin(th)*1.3*s],.07*s);}beam(g,deadwood,top,[top[0]+.5*s,top[1]+.9*s,.3*s],.06*s);if(s>.6)obstacle(x,z,.45*s,.45*s);}
- function swampTree(x,z,s){const g=placed(x,z,random()*6);cylinder(g,0x665038,0,1.8*s,0,.28*s,3.6*s);for(let k=0;k<3;k++){const th=k*2.1,px=Math.cos(th)*.9*s,pz=Math.sin(th)*.9*s;sphere(g,swampLeaf,px,3.9*s,pz,1.7*s,.8*s,1.6*s);for(let j=0;j<2;j++)sphere(g,swampLeaf,px+Math.cos(th+j)*1.2*s,2.8*s,pz+Math.sin(th+j)*1.2*s,.14*s,.9*s,.14*s);}if(s>.6)obstacle(x,z,.55*s,.55*s);}
+ function swampTree(x,z,s){const g=placed(x,z,random()*6);treeShape(g,'willow',s);if(s>.6)obstacle(x,z,.55*s,.55*s);}
  function burnt(x,z,s){const g=placed(x,z,random()*6),hh=(random()<.35?1.2:2.6+random()*1.8)*s;cylinder(g,charcoal,0,hh/2,0,.18*s,hh);if(hh>2)beam(g,charcoal,[0,hh*.7,0],[.8*s,hh*.7+.9*s,.2*s],.06*s);if(s>.6)obstacle(x,z,.4*s,.4*s);}
  // Trees fill the world; each biome grows its own kind and roads, towns, lairs and pools stay open.
  let planted=0;for(let i=0;i<2300&&planted<1100;i++){const x=(random()-.5)*580,z=(random()-.5)*580;if((Math.abs(x-RIVER.x)<10&&z>RIVER.north-6)||Math.hypot(x-TARN.x,z-TARN.z)<TARN.radius+6||TOWNS.some(t=>Math.hypot(x-t.x,z-t.z)<34)||nearRoad(x,z)||!clearOf(x,z)||POOLS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+2))continue;
@@ -150,9 +157,7 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
   if(kind!=='home'){box(g,wood,3,3.5,4.35,.14,.14,1.4);const cv=document.createElement('canvas');cv.width=512;cv.height=192;const ctx=cv.getContext('2d');ctx.fillStyle='#3c4935';ctx.fillRect(0,0,512,192);ctx.strokeStyle='#cdbf87';ctx.lineWidth=5;ctx.strokeRect(9,9,494,174);ctx.fillStyle='#efdfad';ctx.font='42px Georgia';ctx.textAlign='center';ctx.fillText(name,256,111);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(2.1,.78),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(3,3.05,4.8);g.add(m);}
   return h;
  }
- function person(id,name,role,town,x,z,color,room=null){const g=placed(x,z);g.userData.dynamic=true;
-  box(g,color,0,1.05,0,.5,.75,.3);piece(g,coneG,color,0,.65,0,.39,.6,.31);sphere(g,0xc99870,0,1.68,0,.21,.25,.2);sphere(g,0x594334,0,1.85,-.015,.22,.13,.21);box(g,0x594334,0,1.72,-.17,.37,.29,.1);
-  for(const sx of [-1,1]){box(g,0x343f32,sx*.14,.24,0,.17,.47,.2);box(g,0x463b2d,sx*.14,.045,.06,.19,.09,.32);box(g,color,sx*.34,1.1,0,.17,.66,.19);sphere(g,0xc99870,sx*.34,.72,0,.09,.12,.09);sphere(g,0x303831,sx*.077,1.72,.18,.025,.023,.02);}box(g,0x685139,0,.87,.02,.53,.11,.32);box(g,0xc8af67,.03,.87,.19,.1,.1,.035);
+ function person(id,name,role,town,x,z,color,room=null){const g=villagerModel({id,role,color,town});g.position.set(x,heightAt(x,z),z);g.userData.dynamic=true;root.add(g);
   const n={id,name,role,town,x,z,room,group:g,phase:random()*6};npcs.push(n);return n;
  }
  for(const t of TOWNS){const L=LAYOUTS[t.id]||LAYOUT,[innName,shopName,westName,eastName,keeper]=NAMES[t.id];
@@ -216,13 +221,9 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
  spots.forEach(([x,z],i)=>gather('plant-'+i,['herbs','berries','mushrooms'][i%3],x,z));
  SPOTS.forEach(([kind,x,z],i)=>gather('plant-'+(spots.length+i),kind,x,z));
  // Wildlife has individual wandering and fleeing behavior, with articulated legs.
- function animal(kind,x,z,index){const g=placed(x,z);g.userData.dynamic=true;const legs=[];let speed=.6,bodyColor=0xd2cdb7;
-  if(kind==='deer'){bodyColor=0xa28254;sphere(g,bodyColor,0,.85,0,.36,.46,.72);sphere(g,bodyColor,0,1.3,.55,.2,.4,.23);sphere(g,0xb79a68,0,1.65,.68,.2,.25,.28);for(const sx of [-1,1]){piece(g,coneG,bodyColor,sx*.2,1.9,.6,.09,.35,.08);beam(g,0x594c35,[sx*.12,1.84,.64],[sx*.22,2.4,.52],.025);beam(g,0x594c35,[sx*.18,2.14,.56],[sx*.4,2.3,.56],.02);}speed=.9;
-  }else if(kind==='sheep'){sphere(g,bodyColor,0,.65,0,.46,.46,.65);sphere(g,0x5d6251,0,.84,.62,.21,.26,.24);sphere(g,0xe0d8bd,0,1,.48,.3,.22,.25);
-  }else if(kind==='rabbit'){sphere(g,0xa89a78,0,.24,0,.16,.2,.25);sphere(g,0xa89a78,0,.42,.19,.13,.14,.14);for(const sx of [-1,1])sphere(g,0xa89a78,sx*.075,.66,.18,.045,.22,.07);sphere(g,0xd3d1b6,0,.24,-.25,.09);speed=1.1;
-  }else{sphere(g,0xd5c29b,0,.32,0,.22,.28,.3);sphere(g,0xd5c29b,0,.59,.23,.13);piece(g,coneG,0xa95035,0,.74,.23,.07,.15,.05);piece(g,coneG,0xcea75d,0,.59,.4,.06,.18,.06).rotation.x=Math.PI/2;speed=.7;}
-  if(kind!=='rabbit')for(const sx of [-1,1])for(const sz of [-1,1]){const leg=box(g,kind==='deer'?0x695b3e:0x615f4a,sx*(kind==='chicken'?.12:.22),kind==='deer'?.35:.2,sz*.38,.08,kind==='deer'?.72:.4,.09);legs.push(leg);}
-  animals.push({kind,group:g,legs,homeX:x,homeZ:z,phase:index*1.8,speed,heading:random()*6.28,x,z});
+ function animal(kind,x,z,index){const g=animalModel(kind,index);g.position.set(x,heightAt(x,z),z);g.userData.dynamic=true;root.add(g);
+  const speed={deer:.9,sheep:.6,rabbit:1.1,chicken:.7}[kind];
+  animals.push({kind,group:g,legs:g.userData.legs,homeX:x,homeZ:z,phase:index*1.8,speed,heading:random()*6.28,x,z});
  }
  for(let i=0;i<12;i++)animal('sheep',-116+random()*18,-58+random()*12,i);
  for(let i=0;i<13;i++)animal('deer',i<5?-38+random()*15:80+random()*35,i<5?25+random()*15:-53+random()*25,i);
@@ -234,7 +235,7 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
  // Batch static geometry by material to keep a large valley within a small draw budget.
  root.updateMatrixWorld(true);const batches=new Map(),remove=[];
  root.traverse(o=>{if(!o.isMesh)return;let p=o;while(p&&p!==root){if(p.userData.dynamic)return;p=p.parent;}const key=o.geometry.uuid+':'+o.material.uuid;if(!batches.has(key))batches.set(key,{geo:o.geometry,mat:o.material,items:[],shadow:o.castShadow});batches.get(key).items.push(o.matrixWorld.clone());remove.push(o);});
- for(const o of remove)o.removeFromParent();for(const {geo,mat,items,shadow}of batches.values()){const m=new T.InstancedMesh(geo,mat,items.length);items.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.castShadow=shadow;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);}
+ for(const o of remove)o.removeFromParent();for(const {geo,mat,items,shadow}of batches.values()){const m=new T.InstancedMesh(geo,mat,items.length);items.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.castShadow=shadow;m.receiveShadow=true;if(mat.userData.depthMaterial)m.customDepthMaterial=mat.userData.depthMaterial;m.computeBoundingSphere();scene.add(m);}
  // Animated characters also share draw calls. Their original meshes retain transforms
  // for articulation but render through per-material instance buffers.
  const dynamicBatches=new Map();
@@ -247,12 +248,12 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
   toggleDoor(h,player){if(h.open&&player&&player.x>h.collider.x1-.5&&player.x<h.collider.x2+.5&&player.z>h.collider.z1-.5&&player.z<h.collider.z2+.5)return false;h.open=!h.open;if(h.open){colliders.splice(colliders.indexOf(h.collider),1);}else colliders.push(h.collider);return true;},
   roomAt(x,z){for(const h of houses){const v=new T.Vector3(x-h.group.position.x,0,z-h.group.position.z).applyAxisAngle(new T.Vector3(0,1,0),-h.yaw);if(Math.abs(v.x)<3.85&&Math.abs(v.z)<3.4)return h.id;}return null;},
   update(dt,time,player,daylight){for(const h of houses)h.door.rotation.y=T.MathUtils.damp(h.door.rotation.y,h.open?-Math.PI*.54:0,10,dt);
-   for(const n of npcs){const d=Math.hypot(player.x-n.x,player.z-n.z);if(d<5)n.group.rotation.y=Math.atan2(player.x-n.x,player.z-n.z);n.group.position.y=heightAt(n.x,n.z)+Math.sin(time*1.5+n.phase)*.014;}
-   for(const a of animals){const g=a.group,d=Math.hypot(player.x-g.position.x,player.z-g.position.z);const flee=d<5&&['deer','rabbit'].includes(a.kind);let heading=a.heading+Math.sin(time*.17+a.phase)*.7;const homeDist=Math.hypot(g.position.x-a.homeX,g.position.z-a.homeZ);if(flee)heading=Math.atan2(g.position.x-player.x,g.position.z-player.z);else if(homeDist>10)heading=Math.atan2(a.homeX-g.position.x,a.homeZ-g.position.z);const moving=flee||Math.sin(time*.3+a.phase)>.1;const speed=flee?3.8:a.speed;let dx=Math.sin(heading)*dt*speed,dz=Math.cos(heading)*dt*speed;if(moving){moveWithCollision(g.position,dx,dz,colliders,.2);g.rotation.y=heading;}g.position.y=surfaceAt(g.position.x,g.position.z)+(a.kind==='rabbit'&&moving?Math.abs(Math.sin(time*9))* .14:0);a.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(time*speed*8+i%2*Math.PI)*.33:0);}
+   for(const n of npcs){const d=Math.hypot(player.x-n.x,player.z-n.z);if(d<5)n.group.rotation.y=Math.atan2(player.x-n.x,player.z-n.z);animateVillager(n.group,time,d<5);}
+   for(const a of animals){const g=a.group,d=Math.hypot(player.x-g.position.x,player.z-g.position.z);const flee=d<5&&['deer','rabbit'].includes(a.kind);let heading=a.heading+Math.sin(time*.17+a.phase)*.7;const homeDist=Math.hypot(g.position.x-a.homeX,g.position.z-a.homeZ);if(flee)heading=Math.atan2(g.position.x-player.x,g.position.z-player.z);else if(homeDist>10)heading=Math.atan2(a.homeX-g.position.x,a.homeZ-g.position.z);const moving=flee||Math.sin(time*.3+a.phase)>.1;const speed=flee?3.8:a.speed;let dx=Math.sin(heading)*dt*speed,dz=Math.cos(heading)*dt*speed;if(moving){moveWithCollision(g.position,dx,dz,colliders,.2);g.rotation.y=heading;}g.position.y=surfaceAt(g.position.x,g.position.z);animateAnimal(g,time,moving,flee);}
    for(const a of animated){if(a.type==='mill')a.mesh.rotation.z+=dt*.19;else if(a.type==='ripple'){a.mesh.scale.setScalar(.8+Math.sin(time*.5+a.phase)*.3);a.mesh.position.y=.035;}else{const th=time*.035+a.phase;a.mesh.position.set(Math.cos(th)*62,20+Math.sin(time*.2+a.phase)*3,Math.sin(th)*55-35);a.mesh.rotation.y=-th;a.left.rotation.z=Math.sin(time*6+a.phase)*.35;a.right.rotation.z=-a.left.rotation.z;}}
    for(let i=0;i<fireflies.length;i++){fireflies[i].position.y=1.7+Math.sin(time*.5+i)*.7;}
    const night=1-(Number.isFinite(daylight)?daylight:1);lava.emissiveIntensity=1.6+Math.sin(time*1.9)*.28+Math.sin(time*5.3)*.12;rune.emissiveIntensity=.9+night*.9+Math.sin(time*1.3)*.15;crystal.emissiveIntensity=.55+night*.7;teal.emissiveIntensity=.6+night*1.1;hexLight.emissiveIntensity=1.1+night*.8+Math.sin(time*3.1)*.2;
-   windTime.value=time;glow.emissiveIntensity=.4+night*1.2;daylightCache=1-night;updateDynamic();
+   windTime.value=time;windUniform.value=time;glow.emissiveIntensity=.4+night*1.2;daylightCache=1-night;updateDynamic();
   }
  };return world;
 }

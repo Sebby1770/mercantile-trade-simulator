@@ -4,27 +4,29 @@ import {SAVE_KEY,GOODS,OFFERS,QUESTS,WAYSTONE_IDS,REGION_IDS,freshState,parseSav
 import {createControls} from './controls.js';
 import {createAudio} from './audio.js';
 import {createUI} from './ui.js';
-import {stats,chooseArchetype,buyWeapon,equipWeapon,assignSpell,upgradeSpell,drinkPotion,drinkBrew,buySupply,WEAPONS,DEALERS} from './rpg.js';
+import {stats,chooseArchetype,buyWeapon,equipWeapon,assignSpell,upgradeSpell,drinkPotion,drinkBrew,buyTome,buySupply,WEAPONS,DEALERS} from './rpg.js';
 import {BOSSES,BOSS_KEYS,echoStone} from './bosses.js';
 import {createCombat,isSanctuary,TRAINING,DODGE} from './combat.js';
-import {loadWorldTextures,createAtmosphere,createCombatGraphics} from './graphics.js';
+import {loadWorldTextures,createCombatGraphics} from './graphics.js';
+import {createAtmosphere} from './atmosphere.js';
 import {createWeather} from './weather.js';
 import {updateRPGHUD} from './rpg-ui.js';
 import {createPostProcessing} from './postprocessing.js';
 import {createCombatFeedback} from './combat-feedback.js';
 const $=s=>document.querySelector(s);
 let settings={sensitivity:1,sound:true,shake:true,reducedMotion:matchMedia('(prefers-reduced-motion:reduce)').matches,invert:false,quality:matchMedia('(pointer:coarse)').matches?'low':'high'};
-try{const v=JSON.parse(localStorage.getItem('mercantile.elderwood.settings'));if(v){if(Number.isFinite(v.sensitivity))settings.sensitivity=Math.max(.3,Math.min(2,v.sensitivity));for(const k of ['sound','shake','reducedMotion','invert'])if(typeof v[k]==='boolean')settings[k]=v[k];if(['high','low'].includes(v.quality))settings.quality=v.quality;}}catch{}
+try{const v=JSON.parse(localStorage.getItem('mercantile.elderwood.settings'));if(v){if(Number.isFinite(v.sensitivity))settings.sensitivity=Math.max(.3,Math.min(2,v.sensitivity));for(const k of ['sound','shake','reducedMotion','invert'])if(typeof v[k]==='boolean')settings[k]=v[k];if(['ultra','high','low'].includes(v.quality))settings.quality=v.quality;}}catch{}
 let state=freshState(),hasSave=false,storageFailed=false,corruptSave=false;
 try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const loaded=parseSave(raw);if(loaded){state=loaded;hasSave=true;}else corruptSave=true;}}catch{storageFailed=true;}
 const renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,settings.quality==='high'?1.65:1));renderer.shadowMap.enabled=settings.quality==='high';renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,settings.quality==='ultra'?2:settings.quality==='low'?1:1.65));renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new T.Scene();scene.background=new T.Color(0xb9cbb9);scene.fog=new T.Fog(0xb9cbb9,70,300);
 const BASE_FOV=66,camera=new T.PerspectiveCamera(BASE_FOV,innerWidth/innerHeight,.07,520);camera.rotation.order='YXZ';
 const hemisphere=new T.HemisphereLight(0xd9e7ce,0x5e7044,2.3);scene.add(hemisphere);
 const sun=new T.DirectionalLight(0xffe2ad,3.2);sun.position.set(-35,60,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:165});sun.shadow.normalBias=.035;sun.shadow.bias=-.00035;scene.add(sun,sun.target);
-const textures=loadWorldTextures(renderer),atmosphere=createAtmosphere(scene);
-const environmentScene=new T.Scene();environmentScene.add(atmosphere.sky.clone());const environmentGenerator=new T.PMREMGenerator(renderer);const environmentTarget=environmentGenerator.fromScene(environmentScene,.04,.1,600);scene.environment=environmentTarget.texture;environmentGenerator.dispose();
+const textures=loadWorldTextures(renderer),atmosphere=createAtmosphere(scene,settings);
+atmosphere.update(0,9,camera.position);scene.environment=atmosphere.updateEnvironment(renderer);
+const moon=new T.DirectionalLight(0xb3c9ef,.2);scene.add(moon,moon.target);let environmentHour=9;
 const postProcessing=createPostProcessing(renderer,scene,camera,settings);postProcessing.resize();
 const world=createWorld(scene,{textures}),audio=createAudio(settings),weather=createWeather(scene,settings);
 // Combat reads lava/bog through the world object.
@@ -82,6 +84,7 @@ function action(type,{merchant,good,quantity,id}){
  if(type==='accept')result=acceptContract(state,merchant.town);
  if(type==='complete')result=completeContract(state,id,merchant.town);
  if(type==='brew'&&merchant.role==='herbalist')result=brew(state,id);
+ if(type==='tome'&&merchant.role==='arcanist'){result=buyTome(state,id);if(result.ok)updateRPGHUD(state,combat);}
  if(type==='bounty-accept'&&merchant.role==='innkeeper')result=acceptBounty(state,merchant.town);
  if(type==='bounty-claim'&&merchant.role==='innkeeper'){result=completeBounty(state,id,merchant.town);if(result.levels)combatGraphics.emit({type:'level',x:state.position.x,y:surfaceAt(state.position.x,state.position.z),z:state.position.z,color:0xffd68b,level:state.hero.level});}
  if(result?.ok){audio.chime();save();}return result;
@@ -109,7 +112,7 @@ function rpgAction(type,{id,slot,merchant}={}){
 ui=createUI({state:()=>state,settings,started:()=>started,pause,resume,save,room:()=>world.houses.find(h=>h.id===currentRoom),action,title,begin,rpgAction,canChangeCharacter:()=>!started||isSanctuary(state.position),
  travel,waystoneHere,bossActive:()=>!!combat.boss,
  reset(){state=freshState();combat.reset();controls.yaw=0;controls.pitch=0;for(const h of world.houses)if(h.open)world.toggleDoor(h);save();begin();},
- settingsChanged(){renderer.setPixelRatio(Math.min(devicePixelRatio,settings.quality==='high'?1.65:1));renderer.shadowMap.enabled=settings.quality==='high';postProcessing.resize();audio.set();try{localStorage.setItem('mercantile.elderwood.settings',JSON.stringify(settings));}catch{}}
+ settingsChanged(){renderer.setPixelRatio(Math.min(devicePixelRatio,settings.quality==='ultra'?2:settings.quality==='low'?1:1.65));renderer.shadowMap.enabled=settings.quality!=='low';postProcessing.resize();audio.set();try{localStorage.setItem('mercantile.elderwood.settings',JSON.stringify(settings));}catch{}}
 });
 $('#play').disabled=false;$('#play').firstChild.textContent=hasSave?'Continue your journey ':'Enter the valley ';$('#new-game').hidden=!hasSave;$('#play').onclick=begin;$('#new-game').onclick=()=>ui.open('reset');$('#menu-settings').onclick=()=>ui.open('settings');
 function findInteraction(){const p=state.position,fx=-Math.sin(controls.yaw),fz=-Math.cos(controls.yaw);currentRoom=world.roomAt(p.x,p.z);let best=null,bestScore=Infinity;
@@ -174,7 +177,7 @@ function discover(here){const p=state.position;
  for(const w of WAYSTONES)if(!state.waystones.includes(w.id)&&Math.hypot(p.x-w.x,p.z-w.z)<5)attune(w);
 }
 const BIOMES=['frost','mire','ash'],FOG={frost:[new T.Color(0xbccbd8),60,240],mire:[new T.Color(0x6f7d62),28,150],ash:[new T.Color(0x8a6a55),40,190]};
-const DAY_SKY=new T.Color(0xb9cbb9),NIGHT_SKY=new T.Color(0x172e3b),skyDay=new T.Color(),skyNight=new T.Color(),tint=new T.Color(),mood={frost:0,mire:0,ash:0},QUIET={frost:0,mire:0,ash:0};
+const mood={frost:0,mire:0,ash:0},QUIET={frost:0,mire:0,ash:0};
 const staminaBar=$('#stamina');let staminaLow=null;
 let performanceReport={frames:0,drawCalls:0,triangles:0};
 function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(document.hidden)return;elapsed+=dt;let frameMoving=false;const running=started&&!paused;
@@ -197,14 +200,18 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,
   const low=controls.stamina<(DODGE?.stamina??22);staminaBar.style.width=controls.stamina+'%';if(low!==staminaLow){staminaLow=low;staminaBar.classList.toggle('exhausted',low);staminaBar.style.background=low?'linear-gradient(90deg,#8f2f24,#d0563f)':'';}
   audio.update(elapsed,frameMoving,m.sprint,daylight);
  }else if(!started){const drift=settings.reducedMotion?0:Math.sin(elapsed*.055)*4;camera.position.set(34+drift,12.5,38);camera.lookAt(-3,3,-11);if(camera.fov!==BASE_FOV){camera.fov=BASE_FOV;camera.updateProjectionMatrix();}}
- const hour=started?state.time/60:9;daylight=Math.max(.1,Math.min(1,Math.sin((hour-5.5)/14*Math.PI)*1.35));
- // Each region tints the sky and pulls the fog in: pale frost haze, low marsh murk, ash-brown smoke.
- skyDay.copy(DAY_SKY);skyNight.copy(NIGHT_SKY);let fogNear=70,fogFar=300;for(const k of BIOMES){const w=mood[k];if(w<=.001)continue;const [c,n,f]=FOG[k];skyDay.lerp(c,w);skyNight.lerp(tint.copy(c).multiplyScalar(.2),w*.5);fogNear+=(n-70)*w;fogFar+=(f-300)*w;}
- scene.background.copy(skyNight).lerp(skyDay,daylight);scene.fog.color.copy(scene.background);scene.fog.near=Math.max(12,fogNear);scene.fog.far=Math.max(scene.fog.near+40,fogFar);
- hemisphere.intensity=.7+daylight*1.6;sun.intensity=.22+daylight*2.9;sun.color.setHex(hour>16&&hour<20?0xffbc7a:0xffe4b6);sun.position.set(camera.position.x-35,65,camera.position.z+30);sun.target.position.set(camera.position.x,0,camera.position.z);
+ const hour=started?state.time/60:9;
+ atmosphere.update(elapsed,hour,camera.position,mood);daylight=atmosphere.daylight;
+ let fogNear=70,fogFar=300;for(const k of BIOMES){const w=mood[k],[,n,f]=FOG[k];fogNear+=(n-70)*w;fogFar+=(f-300)*w;}
+ scene.background.copy(atmosphere.fogColor);scene.fog.color.copy(atmosphere.fogColor);scene.fog.near=Math.max(12,fogNear);scene.fog.far=Math.max(scene.fog.near+40,fogFar);
+ hemisphere.color.copy(atmosphere.skyColor);hemisphere.groundColor.copy(atmosphere.groundColor);hemisphere.intensity=atmosphere.hemiIntensity;
+ sun.color.copy(atmosphere.sunColor);sun.intensity=atmosphere.sunIntensity;sun.target.position.set(camera.position.x,0,camera.position.z);sun.position.copy(sun.target.position).addScaledVector(atmosphere.sunDirection,78);
+ moon.color.copy(atmosphere.moonColor);moon.intensity=atmosphere.moonIntensity;moon.target.position.copy(sun.target.position);moon.position.copy(moon.target.position).addScaledVector(atmosphere.moonDirection,78);
+ renderer.toneMappingExposure=atmosphere.exposure;
+ if(Math.abs(hour-environmentHour)>.2){scene.environment=atmosphere.updateEnvironment(renderer,settings.quality==='low'?64:128);environmentHour=hour;}
  if(!paused||!started)world.update(dt,elapsed,state.position,daylight);
  const fxDt=running&&hitStop>0?dt*.15:dt;
- atmosphere.update(elapsed,daylight,camera.position);weather.update(started&&paused?0:dt,camera.position,mood,daylight,true);combatGraphics.update(fxDt,combat.clock,combat,started,paused,frameMoving);combatFeedback.update(running?dt:0,running);
+ weather.update(started&&paused?0:dt,camera.position,mood,daylight,true);combatGraphics.update(fxDt,combat.clock,combat,started,paused,frameMoving);combatFeedback.update(running?dt:0,running);
  audio.bossMusic?.(running&&!!combat.boss,combat.boss?.boss);audio.ambience?.(running?mood:QUIET);
  if(started&&(elapsed-lastUI>.15)){lastUI=elapsed;ui.update();}
  if(started&&(elapsed-lastHUD>.15||(running&&(combat.charging||combat.channel||combat.boss)&&elapsed-lastHUD>.04))){lastHUD=elapsed;updateRPGHUD(state,combat);}
