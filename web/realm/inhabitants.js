@@ -64,11 +64,12 @@ export function animalModel(kind,index=0){const g=new T.Group();g.name=`wildlife
  g.userData={kind,body,head,legs,ears,tail,phase:index*1.8};return g;
 }
 
-export function animateAnimal(g,time,moving=false,flee=false){const {kind,body,head,legs,ears,tail,phase}=g.userData,t=time+phase,pace=flee?13:kind==='chicken'?9:5;
- const step=moving?Math.sin(t*pace):0;body.position.y=moving?Math.abs(step)*(kind==='rabbit'?.15:.022):Math.sin(t*1.5)*.006;
- legs.forEach((l,i)=>{const offset=kind==='rabbit'?i%2*Math.PI:(i===0||i===3?0:Math.PI);l.rotation.x=moving?Math.sin(t*pace+offset)*(flee?.65:.34):0;});
- const grazing=!moving&&!flee?Math.max(0,Math.sin(t*.45))**3:0;
- head.rotation.x=grazing*(kind==='chicken'?1.1:kind==='deer'?.9:kind==='sheep'?.72:.15)+(moving&&kind==='chicken'?step*.12:0);
+export function animateAnimal(g,time,moving=false,flee=false,travelPhase=null){const {kind,body,head,legs,ears,tail,phase}=g.userData,t=time+phase;
+ const blend=typeof moving==='number'?Math.max(0,Math.min(1,moving)):moving?1:0,cycle=travelPhase??t*(flee?13:kind==='chicken'?9:5),step=Math.sin(cycle);
+ body.position.y=blend*Math.abs(step)*(kind==='rabbit'?.15:.022)+(1-blend)*Math.sin(t*1.5)*.006;
+ legs.forEach((l,i)=>{const offset=kind==='rabbit'?i%2*Math.PI:(i===0||i===3?0:Math.PI);l.rotation.x=Math.sin(cycle+offset)*(flee?.65:.34)*blend;});
+ const grazing=(1-blend)*(flee?0:Math.max(0,Math.sin(t*.45))**3);
+ head.rotation.x=grazing*(kind==='chicken'?1.1:kind==='deer'?.9:kind==='sheep'?.72:.15)+(kind==='chicken'?step*.12*blend:0);
  head.rotation.y=Math.sin(t*.63)*.08;tail.rotation.z=Math.sin(t*3.7)*.08;
  ears.forEach((e,i)=>e.rotation.x=Math.max(0,Math.sin(t*2.1+i*2)-.82)*1.6);
 }

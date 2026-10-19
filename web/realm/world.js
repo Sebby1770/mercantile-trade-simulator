@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {projectedMaterial,terrainMaterial,windUniform} from './materials.js';
 import {animalModel,animateAnimal,villagerModel,animateVillager} from './inhabitants.js';
+import {initializeWildlife,updateWildlife} from './wildlife.js';
 import {treeKit} from './flora.js';
 import {BOSSES} from './bosses.js';
 export const TOWNS = [
@@ -220,10 +221,11 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
  const spots=[[-10,30],[-12,27],[17,28],[20,30],[-26,-27],[-30,-28],[-45,-24],[-51,-28],[-67,-43],[-72,-51],[-88,-51],[-104,-53],[29,-30],[35,-35],[43,-41],[72,-67],[80,-78],[87,-80],[-67,-126],[-59,-125],[-59,-129],[-35,12],[34,24],[78,35],[-91,-114],[-97,-112]];
  spots.forEach(([x,z],i)=>gather('plant-'+i,['herbs','berries','mushrooms'][i%3],x,z));
  SPOTS.forEach(([kind,x,z],i)=>gather('plant-'+(spots.length+i),kind,x,z));
+ const wildlifeBlocked=(x,z,r)=>blocksAt(x,z,colliders,r)||terrainAt(x,z)==='lava'||terrainAt(x,z)==='bog'||houses.some(h=>{const dx=x-h.group.position.x,dz=z-h.group.position.z,c=Math.cos(h.yaw),s=Math.sin(h.yaw);return Math.abs(dx*c-dz*s)<4.3+r&&Math.abs(dx*s+dz*c)<3.8+r;});
  // Wildlife has individual wandering and fleeing behavior, with articulated legs.
  function animal(kind,x,z,index){const g=animalModel(kind,index);g.position.set(x,heightAt(x,z),z);g.userData.dynamic=true;root.add(g);
   const speed={deer:.9,sheep:.6,rabbit:1.1,chicken:.7}[kind];
-  animals.push({kind,group:g,legs:g.userData.legs,homeX:x,homeZ:z,phase:index*1.8,speed,heading:random()*6.28,x,z});
+  const a={kind,group:g,legs:g.userData.legs,homeX:x,homeZ:z,phase:index*1.8,speed,heading:random()*6.28,x,z};initializeWildlife(a,wildlifeBlocked,surfaceAt);animals.push(a);
  }
  for(let i=0;i<12;i++)animal('sheep',-116+random()*18,-58+random()*12,i);
  for(let i=0;i<13;i++)animal('deer',i<5?-38+random()*15:80+random()*35,i<5?25+random()*15:-53+random()*25,i);
@@ -249,7 +251,7 @@ export function createWorld(scene,{textures={}}={}){worldTextures=textures;mats.
   roomAt(x,z){for(const h of houses){const v=new T.Vector3(x-h.group.position.x,0,z-h.group.position.z).applyAxisAngle(new T.Vector3(0,1,0),-h.yaw);if(Math.abs(v.x)<3.85&&Math.abs(v.z)<3.4)return h.id;}return null;},
   update(dt,time,player,daylight){for(const h of houses)h.door.rotation.y=T.MathUtils.damp(h.door.rotation.y,h.open?-Math.PI*.54:0,10,dt);
    for(const n of npcs){const d=Math.hypot(player.x-n.x,player.z-n.z);if(d<5)n.group.rotation.y=Math.atan2(player.x-n.x,player.z-n.z);animateVillager(n.group,time,d<5);}
-   for(const a of animals){const g=a.group,d=Math.hypot(player.x-g.position.x,player.z-g.position.z);const flee=d<5&&['deer','rabbit'].includes(a.kind);let heading=a.heading+Math.sin(time*.17+a.phase)*.7;const homeDist=Math.hypot(g.position.x-a.homeX,g.position.z-a.homeZ);if(flee)heading=Math.atan2(g.position.x-player.x,g.position.z-player.z);else if(homeDist>10)heading=Math.atan2(a.homeX-g.position.x,a.homeZ-g.position.z);const moving=flee||Math.sin(time*.3+a.phase)>.1;const speed=flee?3.8:a.speed;let dx=Math.sin(heading)*dt*speed,dz=Math.cos(heading)*dt*speed;if(moving){moveWithCollision(g.position,dx,dz,colliders,.2);g.rotation.y=heading;}g.position.y=surfaceAt(g.position.x,g.position.z);animateAnimal(g,time,moving,flee);}
+   for(const a of animals){updateWildlife(a,dt,player,wildlifeBlocked,surfaceAt);animateAnimal(a.group,a.motion.clock,a.motion.blend,a.motion.fleeing,a.motion.phase);}
    for(const a of animated){if(a.type==='mill')a.mesh.rotation.z+=dt*.19;else if(a.type==='ripple'){a.mesh.scale.setScalar(.8+Math.sin(time*.5+a.phase)*.3);a.mesh.position.y=.035;}else{const th=time*.035+a.phase;a.mesh.position.set(Math.cos(th)*62,20+Math.sin(time*.2+a.phase)*3,Math.sin(th)*55-35);a.mesh.rotation.y=-th;a.left.rotation.z=Math.sin(time*6+a.phase)*.35;a.right.rotation.z=-a.left.rotation.z;}}
    for(let i=0;i<fireflies.length;i++){fireflies[i].position.y=1.7+Math.sin(time*.5+i)*.7;}
    const night=1-(Number.isFinite(daylight)?daylight:1);lava.emissiveIntensity=1.6+Math.sin(time*1.9)*.28+Math.sin(time*5.3)*.12;rune.emissiveIntensity=.9+night*.9+Math.sin(time*1.3)*.15;crystal.emissiveIntensity=.55+night*.7;teal.emissiveIntensity=.6+night*1.1;hexLight.emissiveIntensity=1.1+night*.8+Math.sin(time*3.1)*.2;
