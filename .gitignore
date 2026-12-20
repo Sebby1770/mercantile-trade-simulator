@@ -7,3 +7,7 @@ node_modules/
 dist/
 
 .vercel/
+
+output/playwright/
+.playwright-cli/
+.pytest_cache/

@@ -20,7 +20,7 @@ const originalDocument=globalThis.document;
 globalThis.document={createElement(tag){assert.equal(tag,'canvas');return{width:0,height:0,getContext(){return{fillRect(){},strokeRect(){},fillText(){}};}};}};
 const scene=new T.Scene(),world=createWorld(scene);
 globalThis.document=originalDocument;
-test('world has 4 settlements, 16 physically enterable furnished houses, merchants and four species',()=>{assert.equal(TOWNS.length,4);assert.equal(world.houses.length,16);assert.equal(world.npcs.length,12);assert.deepEqual([...new Set(world.animals.map(a=>a.kind))].sort(),['chicken','deer','rabbit','sheep']);assert.ok(world.gatherables.length>=24);});
+test('world has 4 settlements, 32 physically enterable buildings, merchants and four species',()=>{assert.equal(TOWNS.length,4);assert.equal(world.houses.length,32);assert.equal(world.npcs.length,32);assert.deepEqual([...new Set(world.animals.map(a=>a.kind))].sort(),['chicken','deer','rabbit','sheep']);assert.ok(world.gatherables.length>=24);});
 test('all doors block when closed and allow entry and exit when opened',()=>{for(const h of world.houses){const start={...h.entry};assert.equal(blocksAt(start.x,start.z,world.colliders),false,`${h.id} entry clear`);const center={x:h.group.position.x,z:h.group.position.z};const dx=center.x-start.x,dz=center.z-start.z;moveWithCollision(start,dx,dz,world.colliders);assert.equal(world.roomAt(start.x,start.z),null,`${h.id} closed`);assert.equal(world.toggleDoor(h),true);const p={...h.entry};const destination=new T.Vector3(0,0,2).applyAxisAngle(new T.Vector3(0,1,0),h.yaw).add(h.group.position);moveWithCollision(p,destination.x-p.x,destination.z-p.z,world.colliders);assert.equal(world.roomAt(p.x,p.z),h.id,`${h.id} open entry`);moveWithCollision(p,h.entry.x-p.x,h.entry.z-p.z,world.colliders);assert.equal(world.roomAt(p.x,p.z),null,`${h.id} exit`);world.toggleDoor(h);}});
 test('doors cannot close on the player, and walls resist long sprint steps',()=>{const h=world.houses[0];world.toggleDoor(h);assert.equal(world.toggleDoor(h,{x:h.x,z:h.z}),false);assert.equal(h.open,true);assert.equal(world.toggleDoor(h,h.entry),true);const walls=[{x1:1,x2:2,z1:-5,z2:5}];const p={x:0,z:0};moveWithCollision(p,10,0,walls);assert.ok(p.x<.7);const slide={x:.6,z:0};moveWithCollision(slide,4,3,walls);assert.ok(slide.x<.7);assert.ok(slide.z>2.5);});
 test('both bridges cross the river and use the raised walking surface',()=>{for(const z of [-55,32]){const p={x:45,z};moveWithCollision(p,22,0,world.colliders);assert.ok(p.x>65);assert.ok(surfaceAt(56,z)>heightAt(56,z)+.5);}const p={x:45,z:0};moveWithCollision(p,22,0,world.colliders);assert.ok(p.x<50);});
@@ -28,3 +28,55 @@ test('all settlement routes remain walkable along their road centerlines',()=>{f
  moveWithCollision(p,x-p.x,z-p.z,world.colliders);assert.ok(Math.hypot(p.x-x,p.z-z)<2,`Route stopped near ${p.x.toFixed(1)}, ${p.z.toFixed(1)} instead of ${x},${z}`);}}});
 test('gatherable groups retain render transforms and dynamic animation stays finite',()=>{assert.ok(world.gatherables.every(n=>n.group.userData.dynamic));world.gatherables[0].group.visible=false;for(let i=0;i<10;i++)world.update(.05,i*.05,{x:0,z:28},.5);for(const a of world.animals)assert.ok(Number.isFinite(a.group.position.x)&&Number.isFinite(a.group.position.z));// v6 adds three biomes, Frostwatch, boss lairs and waystones, each needing a few new shared material/geometry batches.
  assert.ok(scene.children.filter(o=>o.isInstancedMesh).length<240,'Instanced world keeps draw calls bounded');});
+
+test('four inhabited great halls are reachable through the courtyards',()=>{
+ const routes={
+  eldermere:[[0,-29]],
+  mossbrook:[[0,-20],[12,-20]],
+  ironhold:[[0,-29],[10,-29]],
+  frostwatch:[[0,-21],[-6,-21]],
+ };
+ for(const town of TOWNS){
+  const halls=world.houses.filter(h=>h.town===town.id&&h.kind==='keep');
+  assert.equal(halls.length,1);
+  const hall=halls[0],resident=world.npcs.find(n=>n.room===hall.id);
+  assert.ok(resident);
+  assert.equal(world.roomAt(resident.x,resident.z),hall.id);
+  const p={x:town.x,z:town.z};
+  const route=routes[town.id].map(([x,z])=>({x:x+town.x,z:z+town.z}));
+  for(const target of [...route,hall.entry]){
+   moveWithCollision(p,target.x-p.x,target.z-p.z,world.colliders);
+   assert.ok(Math.hypot(p.x-target.x,p.z-target.z)<.01,hall.name+' approach');
+  }
+  world.toggleDoor(hall);
+  try{
+   moveWithCollision(p,resident.x-p.x,resident.z+1.5-p.z,world.colliders);
+   assert.equal(world.roomAt(p.x,p.z),hall.id);
+   assert.ok(Math.hypot(p.x-resident.x,p.z-resident.z)<2);
+  } finally {world.toggleDoor(hall);}
+ }
+ const mage=world.npcs.find(n=>n.id==='maelis');
+ assert.equal(mage.role,'arcanist');
+ assert.equal(mage.room,null);
+ assert.equal(world.roomAt(mage.x,mage.z),null);
+});
+
+test('guards and villagers patrol open lanes and pause to talk',()=>{
+ const walkers=world.npcs.filter(n=>n.patrol);
+ assert.equal(walkers.length,8);
+ for(const n of walkers){
+  const {x,z,dx,dz}=n.patrol;
+  for(let step=0;step<=50;step++){
+   const px=x+dx*step/50,pz=z+dz*step/50;
+   assert.equal(blocksAt(px,pz,world.colliders),false,n.name);
+   assert.equal(world.roomAt(px,pz),null,n.name);
+  }
+ }
+ const guard=walkers.find(n=>n.role==='guard'),p={x:guard.x,z:guard.z};
+ guard.patrol.pause=0;
+ world.update(.05,1,p,.7);
+ assert.equal(guard.z,p.z);
+ world.update(.05,1.05,{x:0,z:100},.7);
+ assert.notEqual(guard.z,p.z);
+ assert.equal(guard.z,guard.group.position.z);
+});

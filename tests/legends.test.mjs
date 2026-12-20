@@ -57,7 +57,7 @@ test('legend rewards pay once, grant the legendary weapon, sigil, points and boo
  let before=JSON.stringify(s);assert.equal(rewardBoss(s,'frost').rewarded,false);assert.equal(JSON.stringify(s),before);
  for(const bad of ['constructor','dragon','__proto__']){before=JSON.stringify(s);assert.equal(rewardBoss(s,bad).rewarded,false);assert.equal(JSON.stringify(s),before);}
  assert.equal(bossRequirementsMet('frost',[]),true);assert.equal(bossRequirementsMet('hollow',['frost','mire']),false);assert.equal(bossRequirementsMet('hollow',['cinder','frost','mire']),true);
- for(const k of ['mire','cinder','hollow'])assert.equal(rewardBoss(s,k).weapon,BOSSES[k].weapon);assert.deepEqual([...h.bosses].sort(),[...BOSS_KEYS].sort());assert.equal(validHero(h),true);assert.deepEqual(parseSave(JSON.stringify(s)).hero,h);
+ for(const k of ['mire','cinder','hollow','amber','bloom','sun'])assert.equal(rewardBoss(s,k).weapon,BOSSES[k].weapon);assert.deepEqual([...h.bosses].sort(),[...BOSS_KEYS].sort());assert.equal(validHero(h),true);assert.deepEqual(parseSave(JSON.stringify(s)).hero,h);
  for(const k of BOSS_KEYS)assert.equal(WEAPONS[BOSSES[k].weapon].legendary,k);});
 
 test('inHazard resolves circle, ring, cone, line and pool shapes with a body pad',()=>{
@@ -71,8 +71,8 @@ test('inHazard resolves circle, ring, cone, line and pool shapes with a body pad
  for(const k of BOSS_KEYS)for(const a of BOSSES[k].attacks)assert.ok(['cone','circle','ring','line','rain','pool','volley','summon','blink','charge','sequence'].includes(a.shape),k+' '+a.id);});
 
 // ---------------------------------------------------------------- roster
-test('encounter ids stay stable while new camps and four legends join the roster',()=>{
- const f=setup({keep:true});assert.equal(ENCOUNTERS.length,15);assert.equal(ENCOUNTERS[2].name,'Whispering stones');assert.deepEqual([ENCOUNTERS[2].x,ENCOUNTERS[2].z],[-40,-118]);
+test('encounter ids stay stable while new camps and seven legends join the roster',()=>{
+ const f=setup({keep:true});assert.equal(ENCOUNTERS.length,21);assert.equal(ENCOUNTERS[2].name,'Whispering stones');assert.deepEqual([ENCOUNTERS[2].x,ENCOUNTERS[2].z],[-40,-118]);
  const hostile=f.c.enemies.filter(e=>/^hostile-\d+$/.test(e.id));assert.equal(hostile.length,ENCOUNTERS.reduce((n,c)=>n+c.kinds.length,0));
  let i=0;for(const camp of ENCOUNTERS)for(const kind of camp.kinds){assert.ok(ENEMY_DEFS[kind],kind);const id='hostile-'+i++;assert.equal(hostile.find(e=>e.id===id)?.kind,kind,id);}
  for(const k of BOSS_KEYS){const b=boss(f,k);assert.ok(b,k);assert.equal(b.id,BOSSES[k].id);assert.equal(b.kind,BOSSES[k].kind);assert.equal(b.maxHealth,BOSSES[k].health);assert.equal(b.health,b.maxHealth);assert.equal(!!b.dead,false);assert.equal(!!b.dormant,k==='hollow');assert.ok(!b.engaged);}
@@ -258,8 +258,8 @@ function roadDistance(x,z){let best=Infinity;for(const road of ROADS)for(let i=1
 
 test('Frostwatch joins the valley with its inn, traders, houses and new forage',()=>{
  const {world}=valley(),town=TOWNS.find(t=>t.id==='frostwatch');assert.deepEqual({...town},{id:'frostwatch',name:'Frostwatch',tag:'THE NORTHERN OUTPOST',x:-8,z:-205,color:0x5b6f86});
- assert.equal(TOWNS.length,4);assert.equal(world.houses.length,16);assert.equal(world.houses.filter(h=>h.town==='frostwatch').length,4);assert.ok(world.houses.every(h=>TOWNS.some(t=>t.id===h.town)));
- assert.equal(world.npcs.length,12);assert.equal(new Set(world.npcs.map(n=>n.id)).size,12);const npc=id=>world.npcs.find(n=>n.id===id);
+ assert.equal(TOWNS.length,4);assert.equal(world.houses.length,32);assert.equal(world.houses.filter(h=>h.town==='frostwatch').length,8);assert.ok(world.houses.every(h=>TOWNS.some(t=>t.id===h.town)));
+ assert.equal(world.npcs.length,32);assert.equal(new Set(world.npcs.map(n=>n.id)).size,32);const npc=id=>world.npcs.find(n=>n.id===id);
  assert.equal(npc('halvard')?.role,'trapper');assert.equal(npc('halvard').town,'frostwatch');assert.equal(npc('brenna')?.role,'herbalist');assert.equal(npc('brenna').town,'frostwatch');assert.ok(world.npcs.some(n=>n.name==='Sigrun'&&n.role==='innkeeper'&&n.town==='frostwatch'));
  for(const n of world.npcs)assert.equal(blocksAt(n.x,n.z,world.colliders,.1),false,n.id+' stands clear');assert.equal(isSanctuary(town),true);
  assert.ok(world.gatherables.length>=34);assert.equal(new Set(world.gatherables.map(g=>g.id)).size,world.gatherables.length);for(const [x,z]of [[-30,-222],[-60,-240],[30,-212],[-160,110],[-205,92],[-140,140],[20,110],[-35,120]])assert.ok(world.gatherables.some(g=>Math.hypot(g.x-x,g.z-z)<1.5),`forage near ${x},${z}`);
@@ -271,10 +271,10 @@ test('waystones and legend arenas stand clear of colliders',()=>{
  for(const k of BOSS_KEYS){const b=BOSSES[k];assert.equal(blocksAt(b.x,b.z,world.colliders,.6),false,k+' home');assert.equal(isSanctuary(b),false,k+' is not a sanctuary');let free=0,total=0;
   for(let x=-b.arena+2;x<=b.arena-2;x+=2)for(let z=-b.arena+2;z<=b.arena-2;z+=2){if(Math.hypot(x,z)>b.arena-2)continue;total++;if(!blocksAt(b.x+x,b.z+z,world.colliders))free++;}assert.ok(free/total>=.85,`${k} arena ${free}/${total} free`);}});
 
-test('new roads, three bridges and the frozen tarn are walkable; the river blocks elsewhere',()=>{
- const {world}=valley();assert.equal(ROADS.length,10);assert.deepEqual(ROADS[0][0],[0,35]);assert.deepEqual(ROADS[5].at(-1),[-8,-205]);
+test('new roads, four bridges and the frozen tarn are walkable; the river blocks elsewhere',()=>{
+ const {world}=valley();assert.equal(ROADS.length,14);assert.deepEqual(ROADS[0][0],[0,35]);assert.deepEqual(ROADS[5].at(-1),[-8,-205]);
  for(const road of ROADS.slice(5)){const p={x:road[0][0],z:road[0][1]};for(const [x,z]of road.slice(1)){moveWithCollision(p,x-p.x,z-p.z,world.colliders);assert.ok(Math.hypot(p.x-x,p.z-z)<2,`Route stopped near ${p.x.toFixed(1)}, ${p.z.toFixed(1)} instead of ${x},${z}`);}}
- assert.deepEqual(BRIDGES,[-185,-55,32]);assert.equal(RIVER.x,56);assert.equal(RIVER.north,-213);
+ assert.deepEqual(BRIDGES,[-185,-55,32,148]);assert.equal(RIVER.x,56);assert.equal(RIVER.north,-213);
  for(const z of BRIDGES){const p={x:45,z};moveWithCollision(p,22,0,world.colliders);assert.ok(p.x>65,'bridge '+z);assert.ok(surfaceAt(56,z)>heightAt(56,z)+.5);assert.equal(blocksAt(56,z,[]),false);}
  for(const z of [-205,-150,-100,0,80,200,280]){const p={x:45,z};moveWithCollision(p,22,0,world.colliders);assert.ok(p.x<50,'river blocks at '+z);assert.equal(blocksAt(56,z,[]),true);}
  assert.deepEqual(TARN,{x:60,z:-228,radius:15});assert.equal(terrainAt(TARN.x,TARN.z),'ice');assert.equal(blocksAt(56,-225,[]),false,'no river north of the tarn');assert.equal(blocksAt(TARN.x,TARN.z,world.colliders),false);
@@ -282,8 +282,8 @@ test('new roads, three bridges and the frozen tarn are walkable; the river block
  assert.equal(WORLD_LIMIT,300);assert.equal(blocksAt(290,0,[]),false);assert.equal(blocksAt(301,0,[]),true);assert.equal(blocksAt(0,-301,[]),true);});
 
 test('terrain, biomes and pools stay finite and keep clear of roads, lairs and waystones',()=>{
- for(let x=-300;x<=300;x+=10)for(let z=-300;z<=300;z+=10){const h=heightAt(x,z),s=surfaceAt(x,z),b=biomeAt(x,z),t=terrainAt(x,z);assert.ok(Number.isFinite(h)&&Number.isFinite(s),`${x},${z}`);for(const k of ['frost','mire','ash'])assert.ok(Number.isFinite(b[k])&&b[k]>=0&&b[k]<=1,`${k} ${x},${z}`);assert.ok([null,'bog','lava','ice'].includes(t),`${t} at ${x},${z}`);}
- assert.deepEqual({...biomeAt(0,0)},{frost:0,mire:0,ash:0});assert.equal(biomeAt(0,-240).frost,1);assert.equal(biomeAt(-8,-160).frost,0);assert.equal(biomeAt(-178,120).mire,1);assert.equal(biomeAt(212,-35).ash,1);assert.equal(biomeAt(-178,210).mire,0);
+ for(let x=-300;x<=300;x+=10)for(let z=-300;z<=300;z+=10){const h=heightAt(x,z),s=surfaceAt(x,z),b=biomeAt(x,z),t=terrainAt(x,z);assert.ok(Number.isFinite(h)&&Number.isFinite(s),`${x},${z}`);for(const k of ['frost','mire','ash','amber','bloom','sun'])assert.ok(Number.isFinite(b[k])&&b[k]>=0&&b[k]<=1,`${k} ${x},${z}`);assert.ok([null,'bog','lava','ice'].includes(t),`${t} at ${x},${z}`);}
+ assert.deepEqual({...biomeAt(0,0)},{frost:0,mire:0,ash:0,amber:0,bloom:0,sun:0});assert.equal(biomeAt(0,-240).frost,1);assert.equal(biomeAt(-8,-160).frost,0);assert.equal(biomeAt(-178,120).mire,1);assert.equal(biomeAt(212,-35).ash,1);assert.equal(biomeAt(-178,210).mire,0);
  for(const t of TOWNS){let lo=Infinity,hi=-Infinity;for(let a=0;a<16;a++)for(const r of [0,8,16,22]){const h=heightAt(t.x+Math.cos(a*.39)*r,t.z+Math.sin(a*.39)*r);lo=Math.min(lo,h);hi=Math.max(hi,h);}assert.ok(hi-lo<1.2,`${t.id} stays flat (${(hi-lo).toFixed(2)})`);}
  const mire=REGIONS.find(r=>r.id==='mire'),cinder=REGIONS.find(r=>r.id==='cinder');assert.ok(POOLS.filter(p=>p.kind==='bog').length>=10);assert.ok(POOLS.filter(p=>p.kind==='lava').length>=5);
  for(const p of POOLS){assert.ok(['bog','lava'].includes(p.kind));assert.ok(p.r>=2.5&&p.r<=6,'pool radius '+p.r);const home=p.kind==='bog'?mire:cinder;assert.ok(Math.hypot(p.x-home.x,p.z-home.z)<=home.radius,`${p.kind} pool inside its region`);

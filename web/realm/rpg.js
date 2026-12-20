@@ -29,6 +29,9 @@ export const WEAPONS = {
  repeater: {name:'Dwarven repeater',family:'Crossbow',damage:24,range:55,cooldown:1.1,price:320,kind:'ranged',speed:50,ammo:'bolts',burst:3,poise:10,color:0xc9a66b,description:'Each pull looses a burst of three bolts. Uses bolts.'},
  orb: {name:'Seer’s orb',family:'Orb',damage:19,range:40,cooldown:.5,price:210,kind:'magic',speed:18,mana:3,homing:2.8,element:'arcane',poise:4,color:0xb8a6ff,description:'Seeking motes curve toward the nearest foe ahead.'},
  stormrod: {name:'Tempest rod',family:'Storm rod',damage:17,range:22,cooldown:.55,price:260,kind:'magic',mana:4,chain:2,element:'storm',poise:6,color:0xa9c4ff,description:'Instant forked lightning that leaps to two more foes and conducts through chilled ones.'},
+ hornbow: {name:'Briarhorn bow',family:'Bow',damage:34,range:56,cooldown:.7,price:0,legendary:'amber',kind:'ranged',speed:46,ammo:'arrows',element:'nature',bind:.55,poise:13,color:0xffb654,heavy:{move:'draw',mult:1.7,speed:1.45,pierce:2,stamina:18,split:.16},description:'Gilded arrows briefly snare their prey. A full draw splits one arrow into three piercing shafts.'},
+ moonloom: {name:'Moonloom spindle',family:'Arcane wand',damage:23,range:38,cooldown:.48,price:0,legendary:'bloom',kind:'magic',speed:22,mana:4,homing:4,element:'arcane',slow:1.5,bounce:8,poise:7,color:0xfc9ee5,description:'Seeking bolts slow foes and ricochet to a second target within eight metres.'},
+ sunsting: {name:'Sunsting glaive',family:'Glaive',damage:58,range:4.5,cooldown:.95,price:0,legendary:'sun',kind:'melee',arc:.48,element:'nature',poison:4,poise:34,color:0x5be4da,heavy:{move:'whirl',mult:1.8,arc:-1,range:4.8,needles:10},description:'A venomous blade cut from Khezir’s barb. Whirling strikes fling ten poisoned needles in a circle.'},
  frostfang: {name:'Frostfang',family:'Sword',damage:36,range:3.2,cooldown:.55,price:0,legendary:'frost',kind:'melee',arc:.52,element:'ice',chill:3,poise:18,color:0x9fe4ff,heavy:{move:'rising',mult:2.2,arc:.28,range:3.5,wave:'ice'},description:'Hrimfang’s shed fang, honed to a blade. Cuts chill foes; heavy strikes loose a frost wave.'},
  thornstaff: {name:'Mirewood thornstaff',family:'Nature staff',damage:30,range:44,cooldown:.55,price:0,legendary:'mire',kind:'magic',speed:30,mana:3,element:'nature',bind:.7,poison:3,poise:8,color:0x9bdc6c,description:'Morwen’s living staff. Thorn bolts poison their target and briefly root it.'},
  cindermaul: {name:'Cinderheart maul',family:'Warhammer',damage:76,range:3.5,cooldown:1.3,price:0,legendary:'cinder',kind:'melee',arc:.42,stun:1.1,element:'fire',burn:3,poise:50,color:0xffa05a,heavy:{move:'slam',mult:2,radius:5.2,fire:true},description:'Its head still holds the Colossus’s molten heart. Every blow sets foes ablaze.'},
@@ -63,6 +66,9 @@ export const SPELLS = {
 };
 // size: projectile hit sphere (radius, height). onHit: statuses applied to the hero. ranged: keeps distance and fires bolts.
 export const ENEMY_DEFS={
+ hart:{name:'Thorn hart',health:80,damage:13,speed:3.3,xp:41,coin:16,poise:38,size:{r:.82,y:1.05},affinity:{fire:1.45,nature:.45},windup:.75,cadence:1.25},
+ moth:{name:'Prism moth',health:65,damage:11,speed:2.4,xp:44,coin:20,poise:28,size:{r:.68,y:1.5},affinity:{arcane:.4,storm:1.5},ranged:{range:16,keep:8,speed:14,color:0xff98df,status:{slow:1.1},element:'arcane'}},
+ scorpion:{name:'Dune stinger',health:160,damage:19,speed:2.25,xp:85,coin:38,poise:95,size:{r:.9,y:.7},affinity:{nature:.3,fire:.55,ice:1.5},onHit:{poison:3},windup:.85,cadence:1.4},
  wolf:{name:'Briar wolf',health:52,damage:9,speed:2.8,xp:22,coin:9,poise:24,size:{r:.7,y:.85}},
  goblin:{name:'Road goblin',health:72,damage:12,speed:2.2,xp:34,coin:15,poise:34},
  skeleton:{name:'Hollow knight',health:92,damage:15,speed:1.9,xp:46,coin:21,poise:60,affinity:{radiant:1.5}},
@@ -116,7 +122,7 @@ export function rewardKill(s,enemy){const h=s.hero;if(!/^hostile-\d+$/.test(enem
 export function rewardBoss(s,key){const b=Object.hasOwn(BOSSES,key)?BOSSES[key]:null,h=s.hero;if(!b||h.bosses.includes(key))return{rewarded:false,levels:0};h.bosses.push(key);h.kills++;s.coins+=b.coin;h.points+=b.points;noteSlain(h,b.kind);const levels=gainXP(h,b.xp),weapon=h.weapons.includes(b.weapon)?null:b.weapon;if(weapon)h.weapons.push(weapon);h.health=stats(h).health;h.mana=stats(h).mana;return{rewarded:true,levels,weapon,sigil:b.sigil};}
 // Echoes of fallen legends can be bested once per day for a share of the original purse.
 export const ECHO={health:1.35,damage:1.25,speed:1.15,coin:.4,xp:.35};
-export function rewardEcho(s,key){const b=Object.hasOwn(BOSSES,key)?BOSSES[key]:null,h=s.hero;if(!b||!h.bosses.includes(key)||h.echoes?.[key]===s.day)return{rewarded:false,levels:0};h.echoes[key]=s.day;h.kills++;noteSlain(h,b.kind);const coin=Math.round(b.coin*ECHO.coin);s.coins+=coin;return{rewarded:true,coin,levels:gainXP(h,b.xp*ECHO.xp)};}
+export function rewardEcho(s,key){const b=Object.hasOwn(BOSSES,key)?BOSSES[key]:null,h=s.hero;if(!b||!h.bosses.includes(key)||h.echoes?.[key]===s.day)return{rewarded:false,levels:0};h.echoes[key]=s.day;h.kills++;noteSlain(h,b.kind);const coin=Math.round(b.coin*ECHO.coin);s.coins+=coin;return{rewarded:true,coin,levels:grantXP(h,b.xp*ECHO.xp)};}
 export function drinkBrew(s,id){const b=Object.hasOwn(BREWS,id)?BREWS[id]:null,h=s.hero;if(!b)return{ok:false,message:'Unknown brew.'};if(!(h.brews?.[id]>0))return{ok:false,message:'You carry no '+b.name.toLowerCase()+'. An herbalist can brew one.'};
  if(id==='mana'){const max=stats(h).mana;if(h.mana>=max)return{ok:false,message:'Your mana is already full.'};h.brews.mana--;h.mana=Math.min(max,h.mana+b.restore);return{ok:true,message:b.name+' · mana restored.'};}
  h.brews[id]--;h.effects[id]=b.duration;return{ok:true,message:b.name+' · '+b.duration+' seconds.'};}

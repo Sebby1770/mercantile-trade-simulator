@@ -37,11 +37,11 @@ float realmNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
 // blends toward snow, marsh and ash from the `biome` (frost, mire, ash) attribute.
 export function terrainMaterial(texture,scale=.28,{rock,rockNormal,groundNormal}={}){if(!texture)return new T.MeshStandardMaterial({vertexColors:true,roughness:1});const tex=proceduralTextures();rock??=tex.rock;rockNormal??=tex.rockNormal;groundNormal??=tex.groundNormal;
  const m=new T.MeshStandardMaterial({color:0xcad6aa,map:texture,roughness:.92});m.onBeforeCompile=shader=>{Object.assign(shader.uniforms,{realmTileScale:{value:scale},realmRock:{value:rock},realmRockN:{value:rockNormal},realmGroundN:{value:groundNormal}});
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 biome;\nvarying vec3 vRealmBiome;\nvarying vec3 vRealmPosition;\nvarying vec3 vRealmNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRealmBiome=biome;vRealmNormal=normalize(mat3(modelMatrix)*objectNormal);').replace('#include <project_vertex>',WORLD_VERT);
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 biome;\nattribute vec3 frontier;\nvarying vec3 vFrontier;\nvarying vec3 vRealmBiome;\nvarying vec3 vRealmPosition;\nvarying vec3 vRealmNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFrontier=frontier;vRealmBiome=biome;vRealmNormal=normalize(mat3(modelMatrix)*objectNormal);').replace('#include <project_vertex>',WORLD_VERT);
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 ${TRI_PARS}
 ${NOISE}
-varying vec3 vRealmBiome;varying vec3 vRealmNormal;uniform sampler2D realmRock;uniform sampler2D realmRockN;uniform sampler2D realmGroundN;
+varying vec3 vFrontier;varying vec3 vRealmBiome;varying vec3 vRealmNormal;uniform sampler2D realmRock;uniform sampler2D realmRockN;uniform sampler2D realmGroundN;
 float realmRockMix(vec3 n,vec2 p){return smoothstep(.84,.66,n.y+(realmNoise(p*.21)-.5)*.12);}`).replace('#include <map_fragment>',`vec3 rp=vRealmPosition,rwn=normalize(vRealmNormal);
 vec4 rg=mix(texture2D(map,rp.xz*realmTileScale),texture2D(map,rp.xz*realmTileScale*.29+vec2(.37,.11)),.42);
 float rmac=realmNoise(rp.xz*.012)*.6+realmNoise(rp.xz*.047)*.4,rrk=realmRockMix(rwn,rp.xz);
@@ -51,11 +51,19 @@ diffuseColor.rgb=mix(rgrass,rrock,rrk);`).replace('#include <alphamap_fragment>'
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.9)*(.64+rl*.5),rw.x);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.55,.38),rw.y);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.14,.13)*(.6+rl*1.4),rw.z);
+float litter=realmNoise(rp.xz*3.5)*.25+rl*1.45+rmac*.25;
+vec3 amberCover=mix(vec3(.19,.075,.018),vec3(.66,.34,.063),litter);
+vec3 bloomCover=mix(vec3(.048,.026,.097),vec3(.094,.29,.31),litter);
+float wave=sin(rp.x*5.+rp.z*1.5+8.*realmNoise(rp.xz*.15));
+vec3 sand=mix(vec3(.56,.29,.12),vec3(.98,.7,.35),.24+rmac*.46+wave*.045+realmNoise(rp.xz*9.)*.15);
+diffuseColor.rgb=mix(diffuseColor.rgb,amberCover,vFrontier.x);
+diffuseColor.rgb=mix(diffuseColor.rgb,bloomCover,vFrontier.y);
+diffuseColor.rgb=mix(diffuseColor.rgb,sand,vFrontier.z);
 #include <alphamap_fragment>`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float rfade=1.-smoothstep(25.,90.,length(vViewPosition));vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);
 vec3 gn=texture2D(realmGroundN,rp.xz*.5).xyz*2.-1.;vec3 wg=normalize(vec3(wn.x+gn.x*.55*rfade,wn.y,wn.z+gn.y*.55*rfade));
 vec3 wr=realmTriNormal(realmRockN,rp*.17,wn,realmBlend(wn),1.3*rfade+.3);wn=normalize(mix(wg,wr,rrk*(1.-rw.x*.7)));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`);};
- m.customProgramCacheKey=()=>'realm-terrain-v2';return m;}
+ m.customProgramCacheKey=()=>'realm-terrain-v3';return m;}
 // Wind bend shared by bark and leaves so canopies stay attached: grows with height² above the instance base,
 // phase from the instance position so neighbouring trees never move in lockstep. Leaves add a fast flutter.
 const SWAY_PARS='uniform float realmWind;uniform float realmSway;';

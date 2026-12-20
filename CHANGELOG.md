@@ -1,5 +1,15 @@
 # Changelog
 
+## 7.0.0 — Crowns of the Wild (unreleased)
+
+- Rebuild the four adventurers, villagers, enemies and original legends. Add rotating character previews, starter weapon details and animated first-person hands.
+- Expand the four settlements to 32 enterable buildings and 32 named characters. Walk through the courts and halls of Crownkeep, Harvest Hall, the Iron Crown and the Rimehall. Meet new traders, walking guards and Maelis, who teaches spells in Eldermere.
+- Add Amberfall Grove, Starbloom Vale and Sunspire Basin, with distinct scenery, weather and sound. Connect them with four trails, a southern river crossing and three waystones. Add twelve gathering spots and six encounters with thorn harts, prism moths and dune stingers.
+- Add Oren, Lysara and Khezir, each with three combat phases, a signature weapon, a sigil and a daily echo. Keep the Hollow King’s existing requirements.
+- Add saved hunt tracking, a map of local prices and top bids, and new bounty targets. Round echo experience awards to keep saves valid.
+- Add an illustrated title screen, touch layouts and clearer combat warnings. Batch repeated geometry, limit distant animation and suspend world rendering in menus.
+- Add a loopback development server with cache revalidation for browser modules. Keep Captain’s Chart and the Python economy available.
+
 ## 6.1.0 — Hunters & Alchemists (2026-10-01)
 
 - Add a hunters' board at every inn. Each day the innkeeper posts a bounty to slay creatures of the nearby wilds (wolves and goblins around Eldermere, bog thralls and hexers near Mossbrook, skeletons, imps and cinder brutes for Ironhold, rime wolves, wraiths and the frost troll for Frostwatch). Kills count toward one open bounty at a time; claim coin and experience back at the issuing inn. Up to three bounties can be open.

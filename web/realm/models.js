@@ -1,27 +1,25 @@
 import * as T from '../vendor/three.module.js';
 import {ARCHETYPES,WEAPONS} from './rpg.js';
 import {BOSSES} from './bosses.js';
-const sphere=new T.SphereGeometry(1,12,8),box=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,12),rock=new T.DodecahedronGeometry(1,0),octa=new T.OctahedronGeometry(1,0);
-const shared=[sphere,box,cylinder,cone,rock,octa];
-const cache=new Map();
-export function mat(color,metal=0,glow=0){const key=color+':'+metal+':'+glow;if(!cache.has(key))cache.set(key,new T.MeshStandardMaterial({color,roughness:metal?.3:.82,metalness:metal,emissive:glow?color:0,emissiveIntensity:glow}));return cache.get(key);}
-export function mesh(parent,geometry,material,x=0,y=0,z=0,sx=1,sy=sx,sz=sx){const m=new T.Mesh(geometry,typeof material==='number'?mat(material):material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-export const cube=(p,c,x,y,z,w,h,d)=>mesh(p,box,c,x,y,z,w,h,d);
-export const orb=(p,c,x,y,z,r,h=r,d=r)=>mesh(p,sphere,c,x,y,z,r,h,d);
-export const rod=(p,c,x,y,z,r,h)=>mesh(p,cylinder,c,x,y,z,r,h,r);
-const gem=(p,c,x,y,z,sx,sy=sx,sz=sx)=>mesh(p,octa,c,x,y,z,sx,sy,sz),stone=(p,c,x,y,z,sx,sy=sx,sz=sx)=>mesh(p,rock,c,x,y,z,sx,sy,sz);
-export function beam(p,c,a,b,r=.02){const d=new T.Vector3(...b).sub(new T.Vector3(...a));const m=mesh(p,cylinder,c,...new T.Vector3(...a).addScaledVector(d,.5).toArray(),r,d.length(),r);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;}
-export function weaponModel(id){const w=WEAPONS[id]||WEAPONS.sword,g=new T.Group(),steel=mat(w.color,.75),gold=mat(0xc7a967,.65),wood=mat(0x664530),leather=mat(0x413029);g.name=id;
+import {mat,mesh,cube,orb,rod,gem,stone,beam,cone,hoop,batchRig,joint,sides,spike} from './sculpt.js';
+import {wildEnemyModel,wildWeaponModel} from './wild-models.js';
+import {makeHero} from './heroes.js';
+import {sunGuard,stonebreaker,moonBow,emberStaff} from './armory.js';
+import {guardian, raider, revenant, fallenKnight} from './foes.js';
+export {mat,mesh,cube,orb,rod,beam} from './sculpt.js';
+export function weaponModel(id){const wild=wildWeaponModel(id);if(wild)return wild;const w=WEAPONS[id]||WEAPONS.sword,g=new T.Group(),steel=mat(w.color,.75),gold=mat(0xc7a967,.65),wood=mat(0x664530),leather=mat(0x413029);g.name=id;
  if(['sword','dagger','greatsword','frostfang','riftblade'].includes(id)){const length={dagger:.6,greatsword:1.45,frostfang:1.15,riftblade:1.6}[id]||1.05,wide=id==='riftblade'?1.45:id==='frostfang'?1.12:1,frost=id==='frostfang',rift=id==='riftblade';rod(g,leather,0,.12,0,.042,.26);orb(g,rift?mat(0xc6a4ff,.2,2):gold,0,-.035,0,.07);cube(g,gold,0,.28,0,rift?.5:.35,.07,.095);const blade=new T.Shape();blade.moveTo(-.055*wide,0);blade.lineTo(-.065*wide,length-.2);blade.lineTo(0,length);blade.lineTo(.065*wide,length-.2);blade.lineTo(.055*wide,0);blade.closePath();const geo=new T.ExtrudeGeometry(blade,{depth:.025,bevelEnabled:true,bevelThickness:.009,bevelSize:.009,bevelSegments:1,steps:1});mesh(g,geo,frost?mat(0xbfe9ff,.55,.35):rift?mat(0x2b2536,.8):steel,0,.3,-.0125);cube(g,frost?mat(0xe6fbff,.3,1.6):rift?mat(0xc6a4ff,.2,1.9):mat(0xe6eff1,.9),0,.3+length*.4,.018,.015,length*.73,.008);
   // Legendary blades: Frostfang grows ice along its guard and edges; the Riftblade carries burning runes.
+  if(id==='sword')sunGuard(g);
   if(frost){for(const sx of [-1,1]){gem(g,mat(0xa8e8ff,.3,1.2),sx*.2,.28,0,.05,.13,.05);for(let i=0;i<3;i++)gem(g,mat(0xd6f6ff,.2,1.4),sx*.075,.45+i*.28,0,.02,.07,.02);}}
   if(rift){for(let i=0;i<5;i++)cube(g,mat(0xe2ccff,0,2.4),0,.48+i*.26,.024,.045,.045,.008);for(const sx of [-1,1])beam(g,gold,[sx*.24,.28,0],[sx*.36,.44,0],.022);}}
+ else if(id==='emberstaff')emberStaff(g);
  else if(id==='axe'){rod(g,wood,0,.45,0,.044,1.05);const blade=new T.Shape();blade.moveTo(-.06,.65);blade.quadraticCurveTo(.35,.83,.48,1.04);blade.quadraticCurveTo(.56,.6,.39,.34);blade.quadraticCurveTo(.2,.57,-.06,.56);blade.closePath();mesh(g,new T.ExtrudeGeometry(blade,{depth:.07,bevelEnabled:true,bevelThickness:.015,bevelSize:.01,bevelSegments:1}),steel,0,0,-.035);rod(g,gold,0,.65,0,.067,.16);}
  else if(id==='mace'){rod(g,wood,0,.4,0,.043,.92);orb(g,steel,0,.94,0,.17,.22,.17);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const fin=cube(g,gold,Math.cos(a)*.17,.94,Math.sin(a)*.17,.09,.28,.1);fin.rotation.y=-a;}}
- else if(id==='warhammer'){rod(g,wood,0,.55,0,.057,1.25);cube(g,steel,0,1.2,0,.65,.34,.3);for(const x of [-.34,.34])cube(g,gold,x,1.2,0,.065,.39,.35);cube(g,mat(0x97dabf,.2,.8),0,1.2,.155,.1,.21,.02);}
+ else if(id==='warhammer')stonebreaker(g);
  else if(id==='cindermaul'){const lava=mat(0xff7a2e,0,2.4);rod(g,mat(0x2c211c),0,.55,0,.06,1.25);stone(g,mat(0x2e2624,.1),0,1.22,0,.42,.26,.24);for(const x of [-.36,.36])stone(g,mat(0x1a1719,.4),x,1.22,0,.14,.22,.2);for(const [x,r]of [[-.14,.5],[.1,-.4],[.22,.3]]){const seam=cube(g,lava,x,1.22,.2,.035,.3,.02);seam.rotation.z=r;}orb(g,mat(0xffb347,0,3),0,1.22,-.2,.07);rod(g,lava,0,.95,0,.066,.05);}
  else if(id==='spear'){rod(g,wood,0,.72,0,.035,1.8);mesh(g,cone,steel,0,1.85,0,.1,.5,.06);rod(g,gold,0,1.57,0,.053,.13);}
- else if(id==='longbow'){const points=[];for(let i=0;i<=24;i++){const a=-1.2+i/24*2.4;points.push(new T.Vector3(Math.cos(a)*.38-.12,Math.sin(a)*.76+.42,0));}mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points),32,.028,6,false),wood);beam(g,0xd8cfad,[0,.42-.71,0],[0,.42+.71,0],.008);cube(g,leather,.22,.42,0,.07,.26,.07);beam(g,0xbdae7b,[0,.4,.25],[0,.4,-.75],.012);}
+ else if(id==='longbow')moonBow(g);
  else if(id==='crossbow'){cube(g,wood,0,.25,-.1,.12,.17,.7);const bow=new T.TorusGeometry(.36,.025,6,24,2.5);const b=mesh(g,bow,steel,0,.32,-.37);b.rotation.x=Math.PI/2;b.rotation.z=.32;beam(g,0xd0c3a1,[-.32,.33,-.3],[0,.33,.15],.009);beam(g,0xd0c3a1,[.32,.33,-.3],[0,.33,.15],.009);cube(g,steel,0,.4,-.2,.04,.05,.6);}
  else if(id==='chakram'){mesh(g,new T.TorusGeometry(.3,.035,8,40),gold,0,.32,0);mesh(g,new T.TorusGeometry(.25,.016,6,40),mat(0xffc779,.3,1),0,.32,0);for(let i=0;i<5;i++){const a=i/5*6.28;mesh(g,cone,steel,Math.cos(a)*.32,.32+Math.sin(a)*.32,0,.06,.18,.035).rotation.z=a-Math.PI/2;}}
  else if(id==='rapier'){rod(g,leather,0,.12,0,.034,.24);orb(g,gold,0,-.03,0,.055);cube(g,gold,0,.26,0,.2,.04,.05);mesh(g,new T.TorusGeometry(.085,.012,6,20),gold,.03,.2,0).rotation.y=Math.PI/2;for(const sx of [-1,1])beam(g,gold,[0,.26,0],[sx*.08,.12,.05],.008);mesh(g,new T.CylinderGeometry(.006,.018,1.18,6),steel,0,.86,0);}
@@ -34,27 +32,12 @@ export function weaponModel(id){const w=WEAPONS[id]||WEAPONS.sword,g=new T.Group
  else if(id==='stormrod'){rod(g,mat(0x8a96a8,.8),0,.42,0,.03,.9);rod(g,gold,0,.12,0,.04,.12);for(const sx of [-1,1])beam(g,mat(0x8a96a8,.8),[0,.86,0],[sx*.08,1.05,0],.014);orb(g,mat(0xb9d4ff,0,3),0,1.02,0,.05);for(let i=0;i<3;i++)beam(g,mat(0xdbe8ff,0,2.6),[0,.92+i*.04,0],[(i-1)*.06,.98+i*.03,.03],.004);}
  else if(id==='thornstaff'){const bark=mat(0x3f3122),thorn=mat(0x6a7d45),glow=mat(0x9bff7a,.1,2.4);for(const [a,b]of [[[0,0,0],[.04,.6,.02]],[[.04,.6,.02],[-.03,1.05,-.02]],[[-.03,1.05,-.02],[.02,1.3,0]]])beam(g,bark,a,b,.045);for(let i=0;i<7;i++){const y=.15+i*.16,a=i*2.3;mesh(g,cone,thorn,Math.cos(a)*.05,y,Math.sin(a)*.05,.018,.09,.018).rotation.z=Math.cos(a)*1.4;}orb(g,glow,.02,1.42,0,.12,.14,.12);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;beam(g,bark,[.02,1.28,0],[.02+Math.cos(a)*.14,1.55,Math.sin(a)*.14],.014);}}
  else{const wand=id==='wand',len=wand?.55:1.25;rod(g,wood,0,len*.42,0,wand?.023:.04,len);for(let j=0;j<3;j++)rod(g,gold,0,len*(.55+j*.13),0,wand?.031:.055,.04);gem(g,mat(w.color,.3,.45),0,len,0,wand?.065:.12,wand?.09:.2);if(!wand)for(const s of [-1,1])beam(g,gold,[s*.035,len-.25,0],[s*.18,len+.05,0],.025);}
- return g;
+ return batchRig(g);
 }
-export function adventurerModel(id='human'){const a=ARCHETYPES[id]||ARCHETYPES.human,g=new T.Group(),ogre=id==='ogre',elf=id==='elf',wizard=id==='wizard';const skin=ogre?0x849c61:elf?0xc8bc9c:0xc89879,cloth=wizard?0x594984:elf?0x36584d:ogre?0x756147:0x394d59,gold=mat(0xc7ab74,.6),metal=mat(0x9baeb5,.55);const width=ogre?.74:.49;const legs=[];
- // Layered silhouette: boots, articulated sleeves, tunic, shoulders, belt and cape.
- for(const side of [-1,1]){legs.push(rod(g,0x3c4140,side*(ogre?.22:.14),.42,0,ogre?.15:.095,.6));orb(g,0x3a2e24,side*(ogre?.22:.14),.13,.09,ogre?.19:.13,.12,.23);}
- mesh(g,new T.CylinderGeometry(width*.52,width*.72,.8,12),cloth,0,.96,0,1,1,.65);orb(g,cloth,0,1.31,0,width*.68,.3,.23);
- const cape=mesh(g,new T.CylinderGeometry(width*.5,width*.78,1.05,14,1,true,0,Math.PI),wizard?0x403552:elf?0x244137:0x293c43,0,.99,-.05,1,1,.7);cape.rotation.y=Math.PI;
- rod(g,0x5d4130,0,.86,0,width*.69,.09);cube(g,gold,0,.87,width*.44,.12,.13,.05);
- const arms=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*width*.76,1.35,0);g.add(arm);orb(arm,ogre?0x796d53:metal,0,0,0,ogre?.26:.17,.16,.2);rod(arm,cloth,side*.03,-.23,0,ogre?.13:.085,.44);rod(arm,ogre?skin:0x5e4d39,side*.04,-.44,.025,ogre?.12:.083,.18);orb(arm,skin,side*.04,-.58,.045,ogre?.13:.085,.12,.08);arm.rotation.z=side*.08;arms.push(arm);}
- rod(g,skin,0,1.46,0,.085,.16);orb(g,skin,0,1.71,.02,ogre?.3:.205,ogre?.31:.255,ogre?.24:.195);
- orb(g,wizard?0xc6c4b6:elf?0xccc2a0:0x403a32,0,1.87,-.015,ogre?.26:.215,.12,.2);
- for(const side of [-1,1]){orb(g,0xe8e7d9,side*.079,1.75,.185,.05,.026,.025);orb(g,elf?0x69baaa:wizard?0x99a8ed:0x372d25,side*.079,1.75,.207,.019,.024,.012);cube(g,0x4d4536,side*.079,1.805,.193,.1,.024,.027);if(elf){const ear=mesh(g,cone,skin,side*.25,1.78,0,.068,.3,.08);ear.rotation.z=-side*1.0;}if(ogre){const tusk=mesh(g,cone,0xe1d5a3,side*.14,1.54,.26,.048,.22,.047);tusk.rotation.z=-side*.2;}}
- orb(g,skin,0,1.69,.208,.045,.061,.052);cube(g,0x705043,0,1.58,.19,.12,.018,.02);
- if(wizard){mesh(g,cone,0x66568f,0,2.15,-.025,.32,.7,.29);mesh(g,cylinder,0x5b4a7e,0,1.95,0,.39,.055,.32);rod(g,gold,0,1.98,0,.265,.045);mesh(g,cone,0xc9c9bd,0,1.4,.2,.13,.4,.09);orb(g,mat(0xc2a4ff,.2,1),.05,2.04,.24,.046);}
- if(id==='human'){orb(g,metal,0,1.94,-.025,.23,.13,.21);cube(g,metal,0,1.79,.223,.045,.33,.032);for(const side of [-1,1])cube(g,metal,side*.205,1.69,.025,.06,.25,.15);}
- if(elf){orb(g,0x325443,0,1.96,-.06,.25,.2,.23);beam(g,gold,[-.18,1.85,.15],[.18,1.85,.15],.013);}
- const weapon=weaponModel(a.gear[0]);weapon.scale.setScalar(ogre?.95:.75);weapon.position.set(width*.87,.68,.22);weapon.rotation.z=-.12;g.add(weapon);if(ogre)g.scale.set(1.14,1.2,1.1);g.userData.arms=arms;g.userData.legs=legs;return g;
+export function adventurerModel(id='human'){
+  if(!Object.hasOwn(ARCHETYPES,id))id='human';
+  return makeHero(id,weaponModel(ARCHETYPES[id].gear[0]));
 }
-// Swap cached materials by their base colour; used to reskin shared bodies into new creatures.
-function recolor(g,map){g.traverse(o=>{if(o.isMesh&&o.material.color){const next=map[o.material.color.getHex()];if(next)o.material=typeof next==='number'?mat(next):next;}});return g;}
-function hunched(inner,lean=.22){const g=new T.Group();inner.rotation.x=lean;inner.position.z=-.12;g.add(inner);g.userData={...inner.userData};return g;}
 function wolfModel(frost){const g=new T.Group(),fur=frost?0xcbd9df:0x606961,light=frost?0xe9eef0:0xa1a18b,dark=frost?0x7b939e:0x3e4742;
  orb(g,fur,0,.82,-.07,.32,.34,.72);orb(g,light,0,.71,.28,.27,.27,.32);orb(g,fur,0,.87,.46,.34,.4,.35);orb(g,fur,0,.83,-.57,.27,.3,.3);
  // The mane overlaps the shoulders; a narrow muzzle and raised cheek planes read as canine.
@@ -66,14 +49,12 @@ function wolfModel(frost){const g=new T.Group(),fur=frost?0xcbd9df:0x606961,ligh
  const legs=[];for(const side of [-1,1])for(const z of [-.51,.45]){const l=new T.Group();l.position.set(side*.235,.77,z);g.add(l);orb(l,fur,0,-.13,z<0?-.035:0,.115,.23,.125);beam(l,fur,[0,-.23,0],[0,-.42,z<0?-.09:.035],.06);beam(l,dark,[0,-.42,z<0?-.09:.035],[0,-.67,.025],.04);orb(l,dark,0,-.7,.076,.075,.065,.13);legs.push(l);}
  const tail=new T.Group();tail.position.set(0,.9,-.68);g.add(tail);const brush=orb(tail,fur,0,-.12,-.27,.14,.16,.4);brush.rotation.x=-.4;orb(tail,dark,0,-.26,-.53,.1,.115,.17);
  if(frost){const ice=mat(0xa8d6e5,.25,.4);for(let i=0;i<5;i++)gem(g,ice,0,1.14-Math.abs(i-2)*.02,.27-i*.2,.055,.16+(i%2)*.06,.055);g.scale.setScalar(1.12);}
+ for(const s of sides){
+   for(let i=0;i<3;i++)spike(head,i%2?fur:light,[s*.169,.096-i*.063,.01],[s*(.341-i*.021),-.019-i*.101,-.165],.071);
+   spike(head,0xeee7ca,[s*.092,-.081,.355],[s*.092,-.206,.338],.022);
+   if(!frost)spike(g,0x452d28,[s*.17,1.096,.19],[s*.25,1.43,-.105],.052);
+ }
  g.userData={legs,head,tail};return g;}
-function trollModel(fire){const g=adventurerModel('ogre');recolor(g,fire?{0x849c61:0x4a3a33,0x756147:0x2f2522,0x293c43:0x201816,0x796d53:0x3a2c26}:{0x849c61:0x8fa6ab,0x756147:0x4d5a61,0x293c43:0x3b4a50,0x796d53:0xc9d3d6});
- if(fire){const lava=mat(0xff7a2e,0,2.4);for(const [x,y,r]of [[-.12,1.05,.4],[.14,.95,-.5],[0,1.25,.1]]){const seam=cube(g,lava,x,y,.31,.04,.35,.02);seam.rotation.z=r;}for(const side of [-1,1]){mesh(g,cone,mat(0x17151a,.5),side*.55,1.62,-.05,.08,.35,.08).rotation.z=-side*.5;orb(g,mat(0xffa347,0,3),side*.079,1.75,.228,.03);}}
- else{const frost=mat(0xeef4f6);for(let i=0;i<5;i++)mesh(g,cone,frost,(i-2)*.07,1.47,.22,.04,.22,.04).rotation.x=Math.PI;for(const side of [-1,1])orb(g,frost,side*.5,1.42,-.02,.3,.18,.26);for(const side of [-1,1])orb(g,mat(0x9fe8ff,0,2.2),side*.079,1.75,.228,.03);}
- g.scale.setScalar(fire?1.45:1.5);return g;}
-function imp(){const g=adventurerModel('ogre');recolor(g,{0x849c61:0xb8452f,0x756147:0x3a2320,0x293c43:0x2a1614,0x796d53:0x5a2a20});const horn=mat(0x2a1c18,.3),glow=mat(0xff8a3d,0,2.8);for(const side of [-1,1]){const h=mesh(g,cone,horn,side*.16,2.05,-.02,.07,.34,.07);h.rotation.z=-side*.45;orb(g,mat(0xffe07a,0,3),side*.079,1.75,.228,.035);}for(const arm of g.userData.arms)orb(arm,glow,0,-.6,.05,.13);beam(g,mat(0xb8452f),[0,.8,-.3],[0,.45,-.95],.04);mesh(g,cone,horn,0,.42,-1.02,.07,.16,.07).rotation.x=-Math.PI/2;g.scale.setScalar(.6);return g;}
-function hexer(){const g=adventurerModel('wizard'),green=mat(0x9be36b,.15,2.4);recolor(g,{0x594984:0x2f4a33,0x66568f:0x3d5a3a,0x5b4a7e:0x2c4230,0x403552:0x22321f,0xc89879:0xa9b59a,0xc6c4b6:0x6f7a60,0xc9c9bd:0x5f6a52,0x99a8ed:0x9be36b});g.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity>=1.5)o.material=green;});orb(g,mat(0xd8d0b0),.2,.86,.3,.07,.08,.07);for(const side of [-1,1])orb(g,mat(0x9bff7a,0,3),side*.079,1.75,.228,.03);return g;}
-function thrall(){const inner=adventurerModel('human'),moss=mat(0x4f6b35);recolor(inner,{0xc89879:0x7d8c6a,0x394d59:0x3f4a35,0x293c43:0x2d3527,0x9baeb5:mat(0x6d5a45,.3),0x403a32:0x2f3526});for(const [x,y,z,r]of [[-.33,1.4,0,.13],[.3,1.42,-.05,.11],[0,1.97,-.05,.14],[.1,1.1,.26,.09]])orb(inner,moss,x,y,z,r,r*.7,r);for(let i=0;i<6;i++)beam(inner,mat(0x5d7a3c),[(i-2.5)*.08,1.3,.2],[(i-2.5)*.1,.75+Math.random()*.2,.26],.012);for(const side of [-1,1])orb(inner,mat(0x9bff7a,0,2.6),side*.079,1.75,.228,.03);return hunched(inner,.26);}
 function wyrm(){const g=new T.Group(),hide=mat(0xa9c2d6,.15),belly=mat(0xdbe7ee),ice=mat(0x9fdcff,.2,.9),horn=mat(0x5d7385,.3),eye=mat(0x9ff6ff,0,3.2),tooth=mat(0xf2f7f8);
  for(const [y,z,r]of [[2.05,-2.4,1.1],[2.25,-.9,1.3],[2.2,.6,1.2]]){orb(g,hide,0,y,z,r*1.05,r*.92,r*1.1);orb(g,belly,0,y-r*.42,z+.05,r*.78,r*.5,r*.95);gem(g,ice,0,y+r*.9,z,.16,.55+r*.25,.16);for(const sx of [-1,1])gem(g,ice,sx*r*.55,y+r*.6,z-.2,.07,.28,.07);}
  const tail=new T.Group();tail.position.set(0,2,-3.2);g.add(tail);let tz=0;[[.85,-.85],[.7,-.85],[.55,-.85],[.42,-.8],[.3,-.75],[.2,-.7]].forEach(([r,dz],i)=>{tz+=dz;const y=-i*.2;orb(tail,hide,0,y,tz,r,r*.85,r*1.25);gem(tail,ice,0,y+r*.8,tz,.09,.28+r*.3,.09);});gem(tail,ice,0,-1.1,tz-.6,.3,.16,.7);
@@ -83,6 +64,14 @@ function wyrm(){const g=new T.Group(),hide=mat(0xa9c2d6,.15),belly=mat(0xdbe7ee)
  const jaw=new T.Group();jaw.position.set(0,-.25,.35);head.add(jaw);orb(jaw,belly,0,-.08,.55,.36,.14,.62);for(let i=0;i<5;i++)for(const sx of [-1,1])mesh(jaw,cone,tooth,sx*(.12+i*.02),.05,.3+i*.17,.03,.12,.03);
  const membrane=new T.MeshStandardMaterial({color:0xa9d3ea,emissive:0x2d5b78,emissiveIntensity:.35,roughness:.5,transparent:true,opacity:.8,side:T.DoubleSide}),wings=[];
  for(const sx of [-1,1]){const w=new T.Group();w.position.set(sx*.95,3.05,.2);w.userData.side=sx;g.add(w);const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(sx*2.4,1.5);shape.lineTo(sx*5.2,.9);shape.lineTo(sx*6,-.4);shape.lineTo(sx*4.3,-1.1);shape.lineTo(sx*2.6,-1.5);shape.lineTo(sx*1,-1.2);shape.closePath();const m=mesh(w,new T.ShapeGeometry(shape),membrane,0,0,0);m.rotation.x=Math.PI/2;m.castShadow=false;const wrist=[sx*2.4,.08,1.5];beam(w,horn,[0,0,0],wrist,.1);for(const tip of [[sx*5.2,.04,.9],[sx*6,0,-.4],[sx*4.3,0,-1.1],[sx*2.6,0,-1.5]])beam(w,horn,wrist,tip,.045);gem(w,ice,wrist[0],.2,wrist[2],.08,.3,.08);w.rotation.z=sx*.35;wings.push(w);}
+ for(const sx of sides){
+   for(let i=0;i<4;i++){
+     spike(head,ice,[sx*.417,.129-i*.097,.141],[sx*(1.012-i*.069),.385-i*.189,-.721],.142);
+     spike(neck,horn,[sx*.39,.488+i*.332,.429+i*.395],[sx*.976,1.236+i*.345,-.296+i*.342],.119);
+   }
+   spike(head,horn,[sx*.261,.316,.484],[sx*.317,.574,1.095],.106);
+   orb(head,horn,sx*.174,.218,1.289,.083,.038,.081);
+ }
  for(const c of g.children)c.position.z+=.6;g.userData={neck,head,jaw,wings,tail,legs,size:BOSSES.frost.size,boss:true};return g;}
 function witch(){const g=new T.Group(),body=new T.Group();g.add(body);const robe=mat(0x1d2a20),rag=mat(0x2c3b29),skin=mat(0xaab79a),bone=mat(0xd8d0b0),glow=mat(0x9bff7a,0,3),dark=mat(0x121812),bark=mat(0x3f3122);
  mesh(body,new T.CylinderGeometry(.38,1.15,2.2,9,1,true),robe,0,1.2,0);for(let i=0;i<11;i++){const a=i/11*Math.PI*2,r=cube(body,rag,Math.cos(a)*1.08,.22+(i%3)*.05,Math.sin(a)*1.08,.36,.5,.05);r.rotation.y=-a+Math.PI/2;r.rotation.x=.12;}
@@ -92,6 +81,13 @@ function witch(){const g=new T.Group(),body=new T.Group();g.add(body);const robe
  const arms=[];for(const sx of [-1,1]){const arm=new T.Group();arm.position.set(sx*.55,2.95,.05);body.add(arm);beam(arm,rag,[0,0,0],[sx*.25,-.6,.35],.11);beam(arm,skin,[sx*.25,-.6,.35],[sx*.35,-1.05,.7],.05);for(let f=-1;f<=1;f++){const c=mesh(arm,cone,bone,sx*.35+f*.05,-1.15,.78,.018,.14,.018);c.rotation.x=Math.PI*.8;}arms.push(arm);}
  const staff=new T.Group();staff.position.set(1.05,0,.55);body.add(staff);for(const [a,b]of [[[0,.2,0],[.05,1.8,.05]],[[.05,1.8,.05],[-.05,3.2,0]],[[-.05,3.2,0],[.12,3.8,.05]],[[.12,3.8,.05],[-.1,4.05,.02]]])beam(staff,bark,a,b,.05);orb(staff,glow,.02,3.95,.12,.17);for(let i=0;i<3;i++)orb(staff,bone,-.1+i*.1,3.55-i*.12,.12,.06,.07,.06);
  const orbs=new T.Group();orbs.position.set(0,2.6,0);body.add(orbs);for(let i=0;i<3;i++){const a=i/3*Math.PI*2,y=(i-1)*.35;orb(orbs,bone,Math.cos(a)*1.55,y,Math.sin(a)*1.55,.14,.15,.14);orb(orbs,glow,Math.cos(a)*1.55,y,Math.sin(a)*1.55+.1,.06);}
+ for(const side of sides){
+   for(let i=0;i<4;i++)spike(body,bark,[side*.382,2.975,.142],[side*(.511+i*.129),3.672-i*.136,-.092],.092);
+   for(let i=0;i<6;i++)orb(body,bone,side*i*.084,2.271+.094*i,.424,.052);
+   hoop(head,glow,side*.23,-.079,.122,.081);
+ }
+ gem(body,glow,0,2.154,.439,.103,.204,.078);
+ hoop(head,glow,0,.471,-.388,.782,.013);
  g.userData={arms,orbs,head,body,size:BOSSES.mire.size,boss:true,hover:true};return g;}
 function colossus(){const g=new T.Group(),rockM=mat(0x3a3431,.08),rock2=mat(0x4a403b,.05),obs=mat(0x17151a,.55),lava=mat(0xff7a2e,0,2.6);
  for(const sx of [-1,1]){stone(g,rock2,sx,1.3,0,.75,1.3,.8);stone(g,rockM,sx*1.05,1.55,.25,.55);cube(g,rockM,sx*1.05,.25,.25,1.1,.5,1.5);cube(g,lava,sx*1.05,1.1,.62,.08,.8,.05);}
@@ -99,18 +95,101 @@ function colossus(){const g=new T.Group(),rockM=mat(0x3a3431,.08),rock2=mat(0x4a
  const core=orb(g,mat(0xffb347,0,3.2),0,4.15,1.1,.5);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,seam=cube(g,lava,Math.cos(a)*.75,4.15+Math.sin(a)*.75,1.12,.07,.6,.05);seam.rotation.z=a+Math.PI/2;}for(const [x,y,r]of [[-1.2,3.6,.5],[1.3,3.7,-.4],[-.4,3.2,.2],[.6,4.9,-.7]]){const seam=cube(g,lava,x,y,1.02,.07,.7,.05);seam.rotation.z=r;}
  const arms=[];for(const sx of [-1,1]){stone(g,rockM,sx*2.1,5,0,.95);mesh(g,cone,obs,sx*2.25,5.85,-.1,.22,.95,.22).rotation.z=-sx*.35;mesh(g,cone,obs,sx*1.8,5.7,-.4,.16,.7,.16).rotation.z=-sx*.15;const arm=new T.Group();arm.position.set(sx*2.2,4.9,0);g.add(arm);stone(arm,rock2,sx*.25,-1,0,.6,1.05,.6);stone(arm,rockM,sx*.3,-1.65,.1,.45);stone(arm,rock2,sx*.35,-2.3,.2,.68,1.1,.7);cube(arm,lava,sx*.35,-2.3,.9,.06,.9,.05);stone(arm,rockM,sx*.4,-3.35,.35,.9);for(let k=0;k<3;k++)cube(arm,lava,sx*.4+(k-1)*.28,-3.1,1.1,.12,.12,.05);arms.push(arm);}
  stone(g,rockM,0,5.7,.35,.72,.6,.68);cube(g,obs,0,5.95,.9,.95,.14,.22);for(const sx of [-1,1])orb(g,lava,sx*.25,5.72,.98,.09);stone(g,rock2,0,5.3,.7,.45,.25,.35);for(let i=0;i<5;i++)mesh(g,cone,obs,(i-2)*.45,5+Math.abs(i-2)*-.2,-1.2,.2,1,.2).rotation.x=-.5;
+ for(const side of sides){
+   for(let i=0;i<3;i++){
+     const arm=arms[side<0?0:1];
+     stone(arm,obs,side*.39+(i-1)*.439,-3.629,.893,.249,.484,.34);
+     spike(g,obs,[side*.941,4.607-i*.47,.984],[side*1.968,5.512-i*.472,1.323],.254);
+   }
+   spike(g,obs,[side*.433,5.861,.34],[side*1.071,7.124,.008],.262);
+ }
+ hoop(g,lava,0,4.152,1.439,.664,.063);
  g.userData={arms,core,size:BOSSES.cinder.size,boss:true};return g;}
-function hollowKing(){const inner=adventurerModel('human'),armour=mat(0x3a3748,.75),crown=mat(0xd9b35f,.7,.3),rift=mat(0xc6a4ff,0,3);recolor(inner,{0x394d59:0x1c1a24,0x9baeb5:armour,0xc89879:0x6d6680,0x293c43:0x2a1f3a,0x403a32:0x1c1a24,0x3c4140:0x24222c,0x3a2e24:0x1b1920,0x5d4130:0x2d2838,0x372d25:rift});
- inner.children.find(c=>c.name==='sword')?.removeFromParent();const blade=weaponModel('riftblade');blade.scale.setScalar(.95);blade.position.set(.43,.68,.22);blade.rotation.z=-.12;inner.add(blade);
- const circlet=new T.Group();circlet.position.set(0,2.02,-.015);inner.add(circlet);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;mesh(circlet,cone,crown,Math.cos(a)*.2,.06,Math.sin(a)*.2,.035,.16,.035);}rod(circlet,crown,0,-.03,0,.215,.05);gem(circlet,rift,0,.02,.22,.035,.05,.02);
- for(const side of [-1,1]){orb(inner,armour,side*.4,1.43,0,.2,.14,.2);mesh(inner,cone,armour,side*.46,1.56,0,.05,.2,.05).rotation.z=-side*.6;}for(let i=0;i<5;i++){const strip=cube(inner,mat(0x1d1628),(i-2)*.1,.55,-.24,.09,.75,.02);strip.rotation.x=.1;}
- const g=new T.Group();g.add(inner);inner.scale.setScalar(1.75);const orbs=new T.Group();orbs.position.y=2.3;g.add(orbs);for(let i=0;i<4;i++){const a=i/4*Math.PI*2;gem(orbs,rift,Math.cos(a)*1.3,Math.sin(i*1.7)*.3,Math.sin(a)*1.3,.09,.2,.09);}
- g.userData={arms:inner.userData.arms,legs:inner.userData.legs,orbs,size:BOSSES.hollow.size,boss:true};return g;}
-const BUILDERS={wyrm,witch,colossus,hollowking:hollowKing,frostwolf:()=>wolfModel(true),wolf:()=>wolfModel(false),troll:()=>trollModel(false),cinderbrute:()=>trollModel(true),imp,hexer,thrall};
-export function enemyModel(kind){if(BUILDERS[kind])return BUILDERS[kind]();if(kind==='dummy'){
+function hollowKing(){
+  const g=new T.Group(), knight=fallenKnight(weaponModel('riftblade'),true);
+  g.add(knight);
+  const orbs=joint(g,'orbs',0,2.3,0);
+  for(let i=0;i<4;i++)gem(orbs,mat(0xc6a4ff,0,3),Math.cos(i*Math.PI/2)*1.3,Math.sin(i*1.7)*.3,Math.sin(i*Math.PI/2)*1.3,.09,.2,.09);
+  g.userData={...knight.userData,orbs,size:BOSSES.hollow.size,boss:true};
+  return g;
+}
+const BUILDERS={
+  wyrm,witch,colossus,hollowking:hollowKing,
+  frostwolf:()=>wolfModel(true),wolf:()=>wolfModel(false),
+  troll:guardian,sentinel:guardian,cinderbrute:guardian,
+  imp:()=>raider(true),goblin:()=>raider(false,weaponModel('dagger')),
+  hexer:revenant,thrall:revenant,wraith:revenant,
+  skeleton:()=>fallenKnight(weaponModel('sword'))
+};
+export function enemyModel(kind){
+  const wild=wildEnemyModel(kind);
+  if(wild)return wild;
+  if(Object.hasOwn(BUILDERS,kind)){
+    const g=BUILDERS[kind](kind);
+    return batchRig(g,new Set([g.userData.core]));
+  }
  const g=new T.Group(),wood=mat(0x6f503a),straw=mat(0xb99c63);rod(g,wood,0,.8,0,.12,1.6);beam(g,wood,[-.8,1.3,0],[.8,1.3,0],.08);orb(g,straw,0,1.35,.03,.36,.45,.22);orb(g,straw,0,1.94,0,.22,.24,.19);for(const r of [.28,.18,.07]){const ring=mesh(g,new T.TorusGeometry(r,.025,5,24),mat(r===.07?0xa3eaff:0x595b80,0,r===.07?1:0),0,1.35,.26);ring.rotation.x=.1;}rod(g,mat(0x787d77),0,.04,0,.6,.08);return g;
  }
- const g=adventurerModel(kind==='goblin'?'ogre':kind==='wraith'?'wizard':'human');g.scale.setScalar(kind==='goblin'?.68:kind==='sentinel'?1.55:1);g.traverse(o=>{if(o.isMesh){const c=o.material.color?.getHex();if(kind==='skeleton'&&[0xc89879,0x403a32].includes(c))o.material=mat(0xc5c2a6);if(kind==='wraith'&&c===0x594984)o.material=mat(0x333b65,.1,.4);if(kind==='sentinel'&&c===0x9baeb5)o.material=mat(0x677d77,.35);}});for(const side of [-1,1])orb(g,mat(kind==='wraith'?0xb799ff:0xffb079,0,2),side*.079,1.75,.228,.029);return g;
+export function disposeModel(g){const unique=new Set();g.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)unique.add(o.geometry);});for(const geo of unique)geo.dispose();g.removeFromParent();}
+
+// A cool fill and warm key separate the figure from its backlight. Keep the
+// plinth inside the frame even for the tallest hero and the widest weapon.
+export function heroPreview(canvas,id){
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setSize(320,350,false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  const scene=new T.Scene(),model=adventurerModel(id);
+  const height=new T.Box3().setFromObject(model).max.y;
+  const h=height*1.21, lens=h*320/350;
+  const camera=new T.OrthographicCamera(-lens/2,lens/2,h/2,-h/2,.1,20);
+  camera.position.set(.63,height*.49+1.08,6);
+  camera.lookAt(0,height*.475,0);
+  scene.add(new T.HemisphereLight(0xeff4ff,0x877490,1.74));
+  for(const [color,intensity,x,y,z] of [[0xffe4bf,3.3,-2,4,4],[0xa6cdff,1.4,3,2,1],[0xffe7b7,5,-2,2,-3]]){
+    const light=new T.DirectionalLight(color,intensity);
+    light.position.set(x,y,z);scene.add(light);
+  }
+  const brass=mat(0xd5a45f,.4),slate=mat(0x243440,.24);
+  const plinth=new T.Group();
+  const r=height*.282;
+  rod(plinth,slate,0,-.079,0,r,.15);
+  rod(plinth,brass,0,-.033,0,r*1.01,.019);
+  for(const s of [.94,.78]){
+    hoop(plinth,brass,0,-.003,0,r*s,.007).rotation.x=Math.PI/2;
+  }
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    gem(plinth,brass,Math.sin(a)*r*.86,.002,Math.cos(a)*r*.86,.029,.005,.042).rotation.y=a;
+  }
+  for(const leg of model.userData.legs)orb(plinth,0x0f1825,leg.position.x*1.27,.001,leg.position.z,.174,.006,.227);
+  scene.add(model,batchRig(plinth));
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame,offset=0,last=null;
+  function render(t){
+    const time=reduced?0:t*.001;
+    model.rotation.y=plinth.rotation.y=.26+offset+.286*Math.sin(time*.73);
+    model.userData.head.rotation.y=-.081+.046*Math.sin(time*1.37);
+    const spell=model.userData.spell;
+    if(spell){spell.rotation.y=time;spell.position.y=-.361+.029*Math.sin(time*1.62);}
+    renderer.render(scene,camera);
+    if(!reduced)frame=requestAnimationFrame(render);
+  }
+  function drag(e){
+    if(last===null)return;
+    offset+=(e.clientX-last)*.016;last=e.clientX;
+    if(reduced)render(0);
+  }
+  function grab(e){canvas.setPointerCapture(e.pointerId);last=e.clientX;canvas.style.cursor='grabbing';}
+  function release(){last=null;canvas.style.cursor='grab';}
+  canvas.style.touchAction='pan-y';release();
+  canvas.addEventListener('pointerdown',grab);canvas.addEventListener('pointermove',drag);
+  canvas.addEventListener('lostpointercapture',release);
+  render(0);
+  return ()=>{
+    cancelAnimationFrame(frame);
+    canvas.removeEventListener('pointerdown',grab);canvas.removeEventListener('pointermove',drag);
+    canvas.removeEventListener('lostpointercapture',release);
+    disposeModel(model);disposeModel(plinth);renderer.dispose();renderer.forceContextLoss();
+  };
 }
-export function disposeModel(g){const unique=new Set();g.traverse(o=>{if(o.geometry&&!shared.includes(o.geometry))unique.add(o.geometry);});for(const geo of unique)geo.dispose();g.removeFromParent();}
-export function heroPreview(canvas,id){const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setSize(320,350,false);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,320/350,.1,20);camera.position.set(3,2.2,4.1);camera.lookAt(0,1.2,0);scene.add(new T.HemisphereLight(0xdcdfef,0x273f36,2.6));const light=new T.DirectionalLight(0xffe4b5,4);light.position.set(2,4,4);scene.add(light);const rim=new T.DirectionalLight(0x98b4ff,3);rim.position.set(-2,3,-2);scene.add(rim);const model=adventurerModel(id);model.rotation.y=.2;scene.add(model);rod(scene,mat(0x253d37,.4),0,-.07,0,.9,.13);let request,stopped=false;function render(t){if(stopped)return;model.rotation.y=.22+Math.sin(t*.0004)*.2;renderer.render(scene,camera);request=requestAnimationFrame(render);}request=requestAnimationFrame(render);return()=>{stopped=true;cancelAnimationFrame(request);disposeModel(model);renderer.dispose();renderer.forceContextLoss();};}

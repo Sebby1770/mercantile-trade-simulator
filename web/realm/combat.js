@@ -1,7 +1,7 @@
 import {WEAPONS,SPELLS,ENEMY_DEFS,ECHO,stats,spendAttack,spendCast,tickHero,hurtHero,rewardKill,rewardBoss,rewardEcho,noteSlain,recover,potency,spellRank} from './rpg.js';
 import {BOSSES,inHazard,bossRequirementsMet} from './bosses.js';
-import {TOWNS,blocksAt,moveWithCollision,surfaceAt} from './world.js';
-// The first five camps keep their order so saved hostile-N ids stay stable.
+import {TOWNS,insideKeep,blocksAt,moveWithCollision,surfaceAt} from './world.js';
+// The original fifteen camps keep their order so saved hostile-N ids stay stable.
 export const ENCOUNTERS=[
  {name:'Briarwood prowlers',x:-43,z:29,kinds:['wolf','wolf','wolf']},
  {name:'The broken caravan',x:-60,z:-19,kinds:['goblin','goblin','goblin']},
@@ -17,11 +17,17 @@ export const ENCOUNTERS=[
  {name:'Ember gate',x:180,z:8,kinds:['imp','imp','goblin']},
  {name:'Cinder quarry',x:205,z:-95,kinds:['cinderbrute','imp']},
  {name:'Smoke fields',x:250,z:10,kinds:['imp','cinderbrute','imp']},
- {name:'Thornback hollow',x:40,z:130,kinds:['wolf','goblin','wolf']}
+ {name:'Thornback hollow',x:40,z:130,kinds:['wolf','goblin','wolf']},
+ {name:'Amber sentries',x:-165,z:-39,kinds:['hart','hart','wolf']},
+ {name:'The leafbound shrine',x:-207,z:-112,kinds:['hart','hart','goblin']},
+ {name:'Prism cloud',x:-23,z:162,kinds:['moth','moth','moth']},
+ {name:'Moonlit refuge',x:-102,z:192,kinds:['moth','wraith','moth']},
+ {name:'Sunken caravan',x:134,z:116,kinds:['scorpion','scorpion','goblin']},
+ {name:'Scorched nest',x:202,z:118,kinds:['scorpion','scorpion','scorpion']}
 ];
 export const TRAINING={x:-17,z:20,focus:{x:-13,z:24},targets:[{x:-15,z:17},{x:-21,z:17}]};
 export const PARRY_WINDOW=.25,DODGE={distance:4.6,time:.28,iframes:.34,stamina:22,cooldown:.45},CHARGE={min:.45,full:1.1};
-export const isSanctuary=p=>TOWNS.some(t=>Math.hypot(p.x-t.x,p.z-t.z)<32);
+export const isSanctuary=p=>TOWNS.some(t=>Math.hypot(p.x-t.x,p.z-t.z)<32)||insideKeep(p.x,p.z);
 export function segmentEntry(a,b,colliders){const dx=b.x-a.x,dz=b.z-a.z;let earliest=Infinity;for(const c of colliders){let lo=0,hi=1,hit=true;for(const [v,d,min,max]of[[a.x,dx,c.x1,c.x2],[a.z,dz,c.z1,c.z2]]){if(Math.abs(d)<1e-9){if(v<min||v>max){hit=false;break;}}else{let t1=(min-v)/d,t2=(max-v)/d;if(t1>t2)[t1,t2]=[t2,t1];lo=Math.max(lo,t1);hi=Math.min(hi,t2);if(lo>hi){hit=false;break;}}}if(hit&&hi>0&&lo<1)earliest=Math.min(earliest,Math.max(0,lo));}return earliest;}
 export const segmentBlocked=(a,b,colliders)=>segmentEntry(a,b,colliders)!==Infinity;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -96,7 +102,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
   if(result.rewarded){notify(def.name+' defeated · '+(weapon?weapon+' claimed · ':'')+def.sigil+' · +'+def.coin+' coin · +'+def.points+' skill points');if(result.levels)emit({type:'level',...point(s.position,0),color:0xffd68b,level:s.hero.level});}
   changed();}
  function area(center,radius,amount,color,status={}){for(const e of enemies){if(e.dead||e.dormant)continue;const sz=size(e),reach=Number.isFinite(center.y)?Math.hypot(e.x-center.x,e.z-center.z,surfaceAt(e.x,e.z)+sz.y-center.y):distance(e,center);if(reach>radius+Math.max(0,sz.r-.7)||segmentBlocked(center,e,world.colliders))continue;const hit=damage(e,amount,color,status);if(hit&&status.push&&!e.training&&!e.boss&&!e.dead){const d=Math.max(.1,distance(e,center));moveWithCollision(e,(e.x-center.x)/d*status.push,(e.z-center.z)/d*status.push,world.colliders,.3);}}}
- function launch(origin,direction,data){const speed=data.speed||25;projectiles.push({...origin,dx:direction.x,dy:direction.y,dz:direction.z,speed,life:(data.range||40)/speed,...data,hitIds:data.pierce?[]:null,id:'shot-'+serial++});}
+ function launch(origin,direction,data){const speed=data.speed||25;projectiles.push({...origin,dx:direction.x,dy:direction.y,dz:direction.z,speed,life:(data.range||40)/speed,...data,hitIds:data.pierce||data.bounce?[]:null,id:'shot-'+serial++});}
  function facingTarget(range,threshold=.7){const p=state().position,fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);return enemies.filter(e=>!e.dead&&!e.dormant&&distance(e,p)<range+Math.max(0,size(e).r-.7)&&((e.x-p.x)*fx+(e.z-p.z)*fz)/Math.max(.01,distance(e,p))>threshold&&!segmentBlocked(p,e,world.colliders)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
  function groundTarget(range){const p=state().position,eye=stats(state().hero).eye;const d=p.pitch<-.08?Math.min(range,-eye/Math.tan(p.pitch)):range;const result={x:p.x,z:p.z};moveWithCollision(result,-Math.sin(p.yaw)*d,-Math.cos(p.yaw)*d,world.colliders,.15);return result;}
  // Storm rods strike instantly and fork to nearby foes, like a small chain lightning.
@@ -107,7 +113,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
   const s=state(),h=s.hero,p=s.position,a=stats(h),fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw),fury=h.effects.fury>0?(spellRank(h,'battlecry')===3?1.35:1.25):1,base=w.damage*a.power*a.melee*mult*fury,critBoost=w.crit||1;let first=null,count=0,dealt=0;const riposting=riposte>0;if(fury>1)poise*=1.5;
   for(const e of enemies){if(e.dead||e.dormant)continue;const d=distance(e,p);if(d>range+Math.max(0,size(e).r-.7))continue;if(arc>-1&&d>.6&&((e.x-p.x)*fx+(e.z-p.z)*fz)/Math.max(.01,d)<=arc)continue;if(segmentBlocked(p,e,world.colliders))continue;
    let amount=base,crit=false,tag=null;if(riposting){amount*=1.8*critBoost;crit=true;tag='RIPOSTE';}else if(!e.training&&behind(e,p)){amount*=1.35*critBoost;crit=true;tag='BACKSTAB';}
-   const before=e.health;if(damage(e,amount,w.color,{freeze:stun,sourceId:h.equipped,poise:poise*(crit?1.5:1),crit,tag,element:w.element,chill:w.chill,burn:w.burn,burnDamage:w.burn?5*a.power:0,heavy})){count++;first??=e;dealt+=Math.max(0,before-e.health);if(push&&!e.training&&!e.boss&&!e.dead){const n=Math.max(.1,d);moveWithCollision(e,(e.x-p.x)/n*push,(e.z-p.z)/n*push,world.colliders,.3);}}}
+   const before=e.health;if(damage(e,amount,w.color,{freeze:stun,sourceId:h.equipped,poise:poise*(crit?1.5:1),crit,tag,element:w.element,chill:w.chill,burn:w.burn,burnDamage:w.burn?5*a.power:0,poison:w.poison,poisonDamage:w.poison?5*a.power:0,heavy})){count++;first??=e;dealt+=Math.max(0,before-e.health);if(push&&!e.training&&!e.boss&&!e.dead){const n=Math.max(.1,d);moveWithCollision(e,(e.x-p.x)/n*push,(e.z-p.z)/n*push,world.colliders,.3);}}}
   if(count&&w.lifesteal&&dealt>0&&!state().hero.effects.grace){const hh=state().hero;hh.health=Math.min(stats(hh).health,hh.health+dealt*w.lifesteal);}
   if(count){if(riposting)riposte=0;emit({type:'impact-melee',strength:heavy?1:.45,count,color:w.color,...point(first,size(first).y)});}
   return count;
@@ -123,7 +129,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
    emit({type:'swing',weapon:h.equipped,color:w.color,combo:0,heavy:false,...point(p,a.eye)});
    if(w.chain){chainBolt(w,w.damage*a.power*a.magic);changed();return{ok:true,combo:null};}
    if(w.burst)for(let i=1;i<w.burst;i++)pending.push({at:clock+i*.09,fn:()=>{const hh=state().hero,pp=state().position;if(hh.equipped!==w.id&&WEAPONS[hh.equipped]!==w)return;if(w.ammo){if(hh[w.ammo]<=0)return;hh[w.ammo]--;}const c2=Math.cos(pp.pitch),sp=(Math.random()-.5)*.03;launch(point(pp,a.eye-.12),{x:-Math.sin(pp.yaw+sp)*c2,y:Math.sin(pp.pitch),z:-Math.cos(pp.yaw+sp)*c2},{speed:w.speed,range:w.range,damage:w.damage*a.power*a.ranged,color:w.color,weapon:hh.equipped,poise:w.poise||6});emit({type:'swing',weapon:hh.equipped,color:w.color,combo:0,heavy:false,...point(pp,a.eye)});}});
-   launch(point(p,a.eye-.12),{x:-Math.sin(p.yaw)*cp,y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*cp},{speed:w.speed,range:w.range,damage:w.damage*a.power*(w.kind==='magic'?a.magic:a.ranged),color:w.color,slow:w.slow||0,weapon:h.equipped,element,chill:element==='ice'?2:0,burn:element==='fire'?3:0,burnDamage:3*a.magic,bind:w.bind||0,poison:w.poison||0,poisonDamage:w.poison?4*a.magic:0,poise:w.poise||6,homing:w.homing||0});}
+   launch(point(p,a.eye-.12),{x:-Math.sin(p.yaw)*cp,y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*cp},{speed:w.speed,range:w.range,damage:w.damage*a.power*(w.kind==='magic'?a.magic:a.ranged),color:w.color,slow:w.slow||0,weapon:h.equipped,element,chill:element==='ice'?2:0,burn:element==='fire'?3:0,burnDamage:3*a.magic,bind:w.bind||0,poison:w.poison||0,poisonDamage:w.poison?4*a.magic:0,poise:w.poise||6,homing:w.homing||0,bounce:w.bounce});}
   changed();return{ok:true,combo:w.kind==='melee'?combo:null};
  }
  // Charged blows ignore the remaining swing cooldown: the hold itself is the cost, with stamina.
@@ -133,13 +139,32 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
   if(!tire(hv.stamina??24)){notify('Too winded for a heavy blow.');return attack();}
   const p=s.position,a=stats(h),k=.7+.3*Math.max(0,Math.min(1,power01)),cp=Math.cos(p.pitch);
   emit({type:'swing',weapon:h.equipped,color:w.color,heavy:true,move:hv.move,combo:2,...point(p,a.eye)});
-  if(w.kind==='ranged'){h[w.ammo]--;h.cooldowns.attack=w.cooldown;launch(point(p,a.eye-.12),{x:-Math.sin(p.yaw)*cp,y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*cp},{speed:w.speed*(hv.speed||1),range:w.range*1.2,damage:w.damage*a.power*a.ranged*hv.mult*k,color:w.color,weapon:h.equipped,pierce:hv.pierce||0,poise:(w.poise||10)*3,heavy:true});changed();return{ok:true,heavy:true};}
+  if(w.kind==='ranged'){
+   h[w.ammo]--;h.cooldowns.attack=w.cooldown;
+   for(const offset of hv.split?[0,-hv.split,hv.split]:[0]){
+    const yaw=p.yaw+offset;
+    launch(point(p,a.eye-.12),{x:-Math.sin(yaw)*cp,y:Math.sin(p.pitch),z:-Math.cos(yaw)*cp},{
+     speed:w.speed*(hv.speed||1),range:w.range*1.2,damage:w.damage*a.power*a.ranged*hv.mult*k*(offset?.55:1),
+     color:w.color,weapon:h.equipped,element:w.element,bind:w.bind,pierce:hv.pierce||0,poise:(w.poise||10)*(offset?1:3),heavy:true
+    });
+   }
+   changed();return{ok:true,heavy:true};
+  }
   h.cooldowns.attack=w.cooldown*1.15;combo=-1;comboUntil=-1;
   const opts={mult:hv.mult*k,poise:(w.poise||10)*3,arc:hv.arc??w.arc,range:hv.range||w.range,stun:hv.stun||w.stun||0,push:2,heavy:true};
   if(hv.move==='flurry')for(let i=0;i<(hv.hits||3);i++)pending.push({at:clock+i*.12,fn:()=>strike(w,{...opts,poise:(w.poise||10)*1.5,push:0})});
   else if(hv.move==='lunge'){motion={dx:-Math.sin(p.yaw),dz:-Math.cos(p.yaw),left:hv.lunge||4,speed:(hv.lunge||4)/.16};pending.push({at:clock+.17,fn:()=>strike(w,opts)});}
   else if(hv.move==='slam'){const c=groundTarget(2.2);emit({type:'ring',...point(c,.13),radius:hv.radius,color:hv.fire?0xff8a3d:w.color,duration:.5});area(point(c,.6),hv.radius,w.damage*a.power*a.melee*hv.mult*k,w.color,{freeze:hv.stun||w.stun||0,poise:(w.poise||10)*3,push:2.5,element:w.element,burn:hv.fire?3:w.burn||0,burnDamage:5*a.power,sourceId:h.equipped,heavy:true});emit({type:'impact-melee',strength:1,color:w.color,...point(c,.4)});}
   else strike(w,opts);
+  if(hv.needles){
+   for(let i=0;i<hv.needles;i++){
+    const yaw=p.yaw+i*Math.PI*2/hv.needles;
+    launch(point(p,1.12),{x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)},{
+     speed:24,range:17,damage:w.damage*a.power*a.melee*.45*k,color:w.color,weapon:h.equipped,poise:8,
+     element:w.element,poison:w.poison,poisonDamage:5*a.power
+    });
+   }
+  }
   if(hv.wave)launch(point(p,a.eye-.45),{x:-Math.sin(p.yaw),y:0,z:-Math.cos(p.yaw)},{speed:24,range:26,damage:w.damage*a.power*a.melee*hv.mult*k*.9,color:w.color,wave:hv.wave,element:hv.wave==='ice'?'ice':'arcane',chill:hv.wave==='ice'?3:0,pierce:5,poise:(w.poise||10)*1.5,weapon:h.equipped});
   changed();return{ok:true,heavy:true};
  }
@@ -176,7 +201,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
    const owner=h.owner?enemies.find(e=>e.id===h.owner&&!e.dead):null,k=hazards.indexOf(h);if(k>=0)hazards.splice(k,1);
    if(h.charge&&owner){const def=BOSSES[owner.boss],from=point(owner,1),dest={x:owner.x,z:owner.z};moveWithCollision(dest,Math.sin(h.yaw)*h.length,Math.cos(h.yaw)*h.length,world.colliders,.6);if(def){const off=distance(dest,def);if(off>def.arena-2){dest.x=def.x+(dest.x-def.x)*(def.arena-2)/off;dest.z=def.z+(dest.z-def.z)*(def.arena-2)/off;}}owner.x=dest.x;owner.z=dest.z;emit({type:'boss-dash',from,to:point(owner,1),color:h.color});}
    emit({type:'hazard',phase:'resolve',...shapeOf(h)});
-   if(!safe&&h.damage>0&&inHazard(h,p)){const r=hurtPlayer(h.damage,{source:owner,parry:h.parry,unblockable:h.unblockable,status:h.status});if(downed)return;if(r.amount>0&&h.push&&!(s.hero.effects.stoneskin>0)){const d=Math.max(.1,Math.hypot(p.x-h.x,p.z-h.z));moveWithCollision(p,(p.x-h.x)/d*h.push,(p.z-h.z)/d*h.push,world.colliders);}}
+   if(!safe&&h.damage>0&&!h.strike?.spent&&inHazard(h,p)){if(h.strike)h.strike.spent=true;const r=hurtPlayer(h.damage,{source:owner,parry:h.parry,unblockable:h.unblockable,status:h.status});if(downed)return;if(r.amount>0&&h.push&&!(s.hero.effects.stoneskin>0)){const d=Math.max(.1,Math.hypot(p.x-h.x,p.z-h.z));moveWithCollision(p,(p.x-h.x)/d*h.push,(p.z-h.z)/d*h.push,world.colliders);}}
    if(h.shape==='pool'&&h.duration>0){h.active=true;h.remaining=h.duration;h.tickIn=.25;hazards.push(h);emit({type:'pool',...shapeOf(h),duration:h.duration});}
   }}
  function fireFoeShot(e,target,{angle=0,speed,damage,color,status,parry=true,element,range=32}={}){const from=point(e,size(e).y+.25),to=point(target,1.1);let dx=to.x-from.x,dz=to.z-from.z;const dy=to.y-from.y,c=Math.cos(angle),sn=Math.sin(angle);[dx,dz]=[dx*c+dz*sn,-dx*sn+dz*c];const n=Math.hypot(dx,dy,dz)||1,v=speed||e.ranged?.speed||15;foeShots.push({id:'foe-'+serial++,x:from.x,y:from.y,z:from.z,dx:dx/n,dy:dy/n,dz:dz/n,speed:v,life:range/v,damage:damage??e.damage,color:color??e.ranged?.color??0x9be36b,status:status??e.ranged?.status??null,owner:e.id,parry,element:element??e.ranged?.element});}
@@ -191,6 +216,20 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
    f.x=end.x;f.y=end.y;f.z=end.z;}}
  const shotStatus=p=>({freeze:p.freeze,slow:p.slow,element:p.element,burn:p.burn,burnDamage:p.burnDamage,chill:p.chill,bind:p.bind,poison:p.poison,poisonDamage:p.poisonDamage,poise:p.poise,sourceId:p.spell||p.weapon});
  function steer(p,dt){let best=null,bestScore=Infinity;for(const e of enemies){if(e.dead||e.dormant)continue;const c=point(e,size(e).y),dx=c.x-p.x,dy=c.y-p.y,dz=c.z-p.z,d=Math.hypot(dx,dy,dz);if(d>25||d<.01)continue;const dot=(dx*p.dx+dy*p.dy+dz*p.dz)/d;if(dot<.3)continue;const score=d*(1.6-dot);if(score<bestScore){bestScore=score;best={x:dx/d,y:dy/d,z:dz/d};}}if(!best)return;const k=Math.min(1,p.homing*dt);p.dx+=(best.x-p.dx)*k;p.dy+=(best.y-p.dy)*k;p.dz+=(best.z-p.dz)*k;const n=Math.hypot(p.dx,p.dy,p.dz)||1;p.dx/=n;p.dy/=n;p.dz/=n;}
+ // Moonloom refracts once at the first impact. Only retarget across clear ground.
+ function refract(p,hit){
+  p.hitIds.push(hit.id);
+  let next=null,range=p.bounce;
+  for(const e of enemies){
+   if(e.dead||e.dormant||p.hitIds.includes(e.id))continue;
+   const d=distance(hit,e);
+   if(d<=range&&!segmentBlocked(hit,e,world.colliders)){next=e;range=d;}
+  }
+  if(!next)return false;
+  const to=point(next,size(next).y),dx=to.x-p.x,dy=to.y-p.y,dz=to.z-p.z,d=Math.hypot(dx,dy,dz)||1;
+  p.dx=dx/d;p.dy=dy/d;p.dz=dz/d;p.damage*=.7;p.life=(d+1)/p.speed;p.bounce=0;p.homing=0;
+  return true;
+ }
  function updateProjectiles(dt){
   for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];if(p.homing)steer(p,dt);const old={x:p.x,y:p.y,z:p.z},step=Math.min(dt,Math.max(0,p.life));const end={x:p.x+p.dx*p.speed*step,y:p.y+p.dy*p.speed*step,z:p.z+p.dz*p.speed*step};p.life-=dt;let hit=null,hitT=Infinity;
    for(const e of enemies){if(e.dead||e.dormant||p.hitIds?.includes(e.id))continue;const sz=size(e),t=sphereEntry(point(e,sz.y),old,end,sz.r);if(t<hitT){hitT=t;hit=e;}}
@@ -199,6 +238,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
    if(hit&&p.pierce>0&&!p.radius&&hitT<=wallT&&hitT<=groundT){damage(hit,p.damage,p.color,shotStatus(p));p.hitIds.push(hit.id);p.pierce--;emit({type:'burst',...point(hit,size(hit).y),color:p.color,radius:.35,spell:p.spell,element:p.element,wave:p.wave});hit=null;hitT=Infinity;}
    const impactT=Math.min(hitT,wallT,groundT),fraction=impactT===Infinity?1:Math.max(0,impactT-.0005);p.x=old.x+(end.x-old.x)*fraction;p.y=old.y+(end.y-old.y)*fraction;p.z=old.z+(end.z-old.z)*fraction;
    if(impactT!==Infinity||p.life<=0){const status=shotStatus(p);if(p.radius)area(p,p.radius,p.damage,p.color,status);else if(hit&&hitT<=wallT&&hitT<=groundT)damage(hit,p.damage,p.color,status);emit({type:'burst',x:p.x,y:Math.max(.1,p.y),z:p.z,color:p.color,radius:p.radius||.45,spell:p.spell,element:p.element,wave:p.wave});
+    if(p.bounce&&hit&&hitT<=wallT&&hitT<=groundT&&refract(p,hit))continue;
     if(p.embers&&p.y-surfaceAt(p.x,p.z)<3){zones.push({id:'embers',x:p.x,z:p.z,remaining:3,tick:0,radius:2.6,damage:p.burnDamage||6,color:0xff8b43});emit({type:'embers',...point(p,.05),radius:2.6,duration:3,color:0xff8b43});}
     projectiles.splice(i,1);}
   }
@@ -282,12 +322,27 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
  const ownedAdds=e=>enemies.filter(o=>o.owner===e.id&&!o.dead).length;
  function startAttack(e,atk,step=0){
   const def=BOSSES[e.boss],p=state().position,spec=atk.shape==='sequence'?atk.steps[step]:atk,windup=spec.windup/(1+e.phase*.1)/(e.echo?ECHO.speed:1),might=e.echo?ECHO.damage:1;
-  // Legends commit with a lunging turn of at most .9 rad, so flanking still pays.
-  e.heading=turnToward(e.heading,Math.atan2(p.x-e.x,p.z-e.z),.9);
-  e.attack={atk,step,spec,remaining:windup,total:windup};
+  // Most attacks turn at most .9 rad. Return charges can reverse and rotating rays lock their axis.
+  e.heading=turnToward(e.heading,Math.atan2(p.x-e.x,p.z-e.z),spec.turn??.9);
+  e.attack={atk,step,spec,name:atk.name,unblockable:!!spec.unblockable,remaining:windup,total:windup};
   if(step===0)emit({type:'boss-cast',boss:e.boss,name:atk.name,attack:atk.id,color:def.color,...point(e,size(e).y*2)});
   const base={damage:(spec.damage||0)*might,parry:!!spec.parry,unblockable:!!spec.unblockable,status:spec.status||null,push:spec.push||0,style:e.boss,color:def.color};
-  if(['cone','circle','ring','line'].includes(spec.shape)){let q={x:e.x,z:e.z};if(spec.at==='player')q=inArena(def,p,0);else if(spec.at==='front')q={x:e.x+Math.sin(e.heading)*(spec.offset||3),z:e.z+Math.cos(e.heading)*(spec.offset||3)};addHazard({...base,shape:spec.shape,...q,yaw:spec.rear?e.heading+Math.PI:e.heading,radius:spec.radius,inner:spec.inner,angle:spec.angle,length:spec.length,width:spec.width,delay:windup,owner:e.id});}
+  if(spec.lanes||spec.spokes||spec.petals){
+   // Several marks make one strike. Intersections never deal damage more than once.
+   const strike={spent:false},mark=(x,z,yaw)=>addHazard({
+    ...base,shape:spec.shape,x,z,yaw,length:spec.length,width:spec.width,radius:spec.radius,delay:windup,owner:e.id,strike
+   });
+   if(spec.lanes)for(const lane of spec.lanes)mark(e.x+lane*Math.cos(e.heading),e.z-lane*Math.sin(e.heading),e.heading);
+   if(spec.spokes)for(let i=0;i<spec.spokes;i++)mark(e.x,e.z,e.heading+(spec.angleOffset||0)+i*Math.PI*2/spec.spokes);
+   if(spec.petals){
+    const q=inArena(def,p,1);mark(q.x,q.z,0);
+    for(let i=0;i<spec.petals;i++){
+     const a=e.heading+i*Math.PI*2/spec.petals;
+     mark(q.x+Math.sin(a)*spec.spread,q.z+Math.cos(a)*spec.spread,0);
+    }
+   }
+  }
+  else if(['cone','circle','ring','line'].includes(spec.shape)){let q={x:e.x,z:e.z};if(spec.at==='player')q=inArena(def,p,0);else if(spec.at==='front')q={x:e.x+Math.sin(e.heading)*(spec.offset||3),z:e.z+Math.cos(e.heading)*(spec.offset||3)};addHazard({...base,shape:spec.shape,...q,yaw:spec.rear?e.heading+Math.PI:e.heading,radius:spec.radius,inner:spec.inner,angle:spec.angle,length:spec.length,width:spec.width,delay:windup,owner:e.id});}
   else if(spec.shape==='charge')addHazard({...base,shape:'line',x:e.x,z:e.z,yaw:e.heading,length:spec.length,width:spec.width,delay:windup,owner:e.id,charge:true});
   else if(spec.shape==='rain')for(let i=0;i<(spec.count||5);i++){let q={x:p.x,z:p.z};if(i){const a=random()*Math.PI*2,r=1.5+random()*(spec.spread||6);q={x:p.x+Math.cos(a)*r,z:p.z+Math.sin(a)*r};}addHazard({...base,shape:'circle',...inArena(def,q,1),radius:spec.radius,delay:windup+i*.2,owner:null});}
   else if(spec.shape==='pool')for(let i=0;i<(spec.count||1);i++)addHazard({...base,damage:0,shape:'pool',...(spec.at==='arena'?arenaPoint(def):inArena(def,p,1)),radius:spec.radius,delay:windup,duration:spec.duration,tick:spec.tick,owner:null});
@@ -305,10 +360,10 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
   if(e.dormant){if(!bossRequirementsMet(e.boss,s.hero.bosses||[]))return;e.dormant=false;emit({type:'rift-open',boss:e.boss,...point(def,2),color:def.color});notify('The Old Stones stir. A rift has opened: '+def.name+', '+def.title+', waits within.');}
   const fromHome=distance(p,def);
   if(!e.engaged){e.health=Math.min(e.maxHealth,e.health+e.maxHealth*.08*dt);const home={x:e.homeX,z:e.homeZ},d=distance(e,home);if(d>.5){const heading=Math.atan2(home.x-e.x,home.z-e.z),step=Math.min(d,e.speed*dt);moveWithCollision(e,Math.sin(heading)*step,Math.cos(heading)*step,world.colliders,.6);e.heading=turnToward(e.heading,heading,def.turn*dt);}
-   if(fromHome<def.arena&&!safe&&s.hero.health>0){e.engaged=true;e.resetIn=0;e.cooldown=1.2;e.heading=Math.atan2(p.x-e.x,p.z-e.z);emit({type:'boss-awaken',boss:e.boss,name:e.echo?'Echo of '+def.name:def.name,title:def.title,echo:!!e.echo,...point(e,.1),color:def.color,radius:def.arena});notify((e.echo?'The echo of '+def.name:def.name+', '+def.title)+', awakens!');}
+   if(fromHome<def.arena&&!safe&&s.hero.health>0){e.engaged=true;e.resetIn=0;e.cooldown=1.2;e.heading=Math.atan2(p.x-e.x,p.z-e.z);emit({type:'boss-awaken',boss:e.boss,name:e.echo?'Echo of '+def.name:def.name,title:def.title,echo:!!e.echo,...point(e,.1),color:def.color,radius:def.arena});notify((e.echo?'The echo of '+def.name:def.name+', '+def.title)+', awakens!','boss-intro');}
    return;}
   if(fromHome>def.arena+16){e.resetIn+=dt;if(e.resetIn>4){resetBoss(e,true);return;}}else e.resetIn=0;
-  while(e.phase<def.phases.length&&e.health/e.maxHealth<=def.phases[e.phase]){e.phase++;const line=def.lines?.[e.phase-1]||'';emit({type:'boss-phase',boss:e.boss,phase:e.phase,line,...point(e,size(e).y),color:def.color});if(line)notify(line);e.cooldown=Math.min(e.cooldown,.6);}
+  while(e.phase<def.phases.length&&e.health/e.maxHealth<=def.phases[e.phase]){e.phase++;const line=def.lines?.[e.phase-1]||'';emit({type:'boss-phase',boss:e.boss,phase:e.phase,line,...point(e,size(e).y),color:def.color});if(line)notify(line,'boss-phase');e.cooldown=Math.min(e.cooldown,.6);}
   if(e.stagger>0||e.freeze>0)return;
   if(e.attack){e.attack.remaining-=dt;if(e.attack.remaining<=0)finishAttack(e);return;}
   const dist=distance(e,p),face=Math.atan2(p.x-e.x,p.z-e.z);e.heading=turnToward(e.heading,face,def.turn*(1+.1*e.phase)*dt);
@@ -320,7 +375,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
   let roll=random()*options.reduce((t,a)=>t+(a.weight||1),0),pick=options[options.length-1];for(const a of options){roll-=a.weight||1;if(roll<=0){pick=a;break;}}
   e.ready[pick.id]=clock+(pick.cooldown||2)*(1-.12*e.phase);startAttack(e,pick);
  }
- function separate(p){const near=enemies.filter(e=>!e.dead&&!e.dormant&&!e.training&&!e.boss&&Math.abs(e.x-p.x)<40&&Math.abs(e.z-p.z)<40);for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){const a=near[i],b=near[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<1e-4||d>=1.1)continue;const push=(1.1-d)*.5,nx=dx/d,nz=dz/d;for(const [e,sx,sz]of[[a,-nx,-nz],[b,nx,nz]])if(!e.freeze&&!e.iceLock&&!isSanctuary({x:e.x+sx*push,z:e.z+sz*push}))moveWithCollision(e,sx*push,sz*push,world.colliders,.3);}}
+ function separate(p){const near=enemies.filter(e=>!e.dead&&!e.dormant&&!e.training&&!e.boss&&Math.abs(e.x-p.x)<40&&Math.abs(e.z-p.z)<40);for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){const a=near[i],b=near[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<1e-4||d>=1.1)continue;const push=(1.1-d)*.5,nx=dx/d,nz=dz/d;for(const [e,sx,sz]of[[a,-nx,-nz],[b,nx,nz]])if(!e.freeze&&!e.iceLock&&!e.bind&&!isSanctuary({x:e.x+sx*push,z:e.z+sz*push}))moveWithCollision(e,sx*push,sz*push,world.colliders,.3);}}
  function update(dt){
   if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);clock+=dt;downed=false;const s=state(),h=s.hero;if(day!==s.day){day=s.day;clear();spawn();}tickHero(h,dt);riposte=Math.max(0,riposte-dt);
   if(queued){if(clock>queued)queued=0;else if(!((h.cooldowns.attack||0)>0)){queued=0;attack();}}
@@ -350,7 +405,7 @@ export function createCombat({state,world,emit=()=>{},notify=()=>{},changed=()=>
    let dest=null,stop=1.7;
    if(chase){if(ranged&&d<ranged.keep){const away=Math.atan2(e.x-aim.x,e.z-aim.z);dest={x:e.x+Math.sin(away)*3,z:e.z+Math.cos(away)*3};stop=.3;}else if(ranged&&d<reach*.9)dest=null;else if(!ranged&&d<2.6&&e.attackTime>.25){const ang=Math.atan2(e.x-aim.x,e.z-aim.z)+e.orbit*.9;dest={x:aim.x+Math.sin(ang)*2.2,z:aim.z+Math.cos(ang)*2.2};stop=.3;}else dest=aim;}
    else dest={x:e.homeX+Math.cos(clock*.15+(e.wander||0))*2,z:e.homeZ+Math.sin(clock*.15+(e.wander||0))*2};
-   if(dest&&e.freeze===0&&!e.iceLock&&!(e.stagger>0)&&distance(e,dest)>stop){const heading=Math.atan2(dest.x-e.x,dest.z-e.z),step=e.speed*(e.slow?.35:1)*dt,next={x:e.x,z:e.z};moveWithCollision(next,Math.sin(heading)*step,Math.cos(heading)*step,world.colliders,.34);if(!isSanctuary(next)){e.x=next.x;e.z=next.z;}e.heading=chase?Math.atan2(aim.x-e.x,aim.z-e.z):heading;}
+   if(dest&&e.freeze===0&&!e.iceLock&&!e.bind&&!(e.stagger>0)&&distance(e,dest)>stop){const heading=Math.atan2(dest.x-e.x,dest.z-e.z),step=e.speed*(e.slow?.35:1)*dt,next={x:e.x,z:e.z};moveWithCollision(next,Math.sin(heading)*step,Math.cos(heading)*step,world.colliders,.34);if(!isSanctuary(next)){e.x=next.x;e.z=next.z;}e.heading=chase?Math.atan2(aim.x-e.x,aim.z-e.z):heading;}
    else if(chase&&!e.freeze&&!e.iceLock&&!(e.stagger>0))e.heading=Math.atan2(s.position.x-e.x,s.position.z-e.z);
   }
   separate(s.position);

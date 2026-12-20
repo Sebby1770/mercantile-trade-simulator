@@ -3,7 +3,8 @@ import {proceduralTextures} from './textures.js';
 import {surfaceAt,RIVER} from './world.js';
 import {TRAINING} from './combat.js';
 import {BOSSES,BOSS_KEYS,echoStone} from './bosses.js';
-import {WEAPONS} from './rpg.js';
+import {WEAPONS,SPELLS} from './rpg.js';
+import {gauntlet} from './gauntlets.js';
 import {createSpellEffects} from './spell-effects.js';
 import {weaponModel,enemyModel,adventurerModel,mat,orb,rod,cube,disposeModel} from './models.js';
 export function loadWorldTextures(renderer){const loader=new T.TextureLoader();const textures={};for(const [key,file]of Object.entries({grass:'forest-floor.png',stone:'cobblestone.png',wood:'oak-planks.png'})){const texture=loader.load(new URL('../assets/'+file,import.meta.url).href,undefined,undefined,()=>{});texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());textures[key]=texture;}const detail=proceduralTextures();for(const t of Object.values(detail))t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return {...textures,...detail,wood:detail.planks};}
@@ -20,7 +21,7 @@ void main(){vec3 d=normalize(vSky);float h=max(d.y,0.);vec3 noon=mix(vec3(.72,.8
  return{update(time,day,position){uniforms.time.value=time;uniforms.day.value=day;waterUniforms.time.value=time;waterUniforms.day.value=day;sky.position.set(position.x,0,position.z);for(const l of lanterns)l.intensity=(1.5+(1-day)*6)*(1+Math.sin(time*4+l.position.x)*.05);},sky};
 }
 // First-person poses for the weapon hand: [position, rotation]. Strikes run windup → end, then recover to rest.
-const REST=[[.36,-.4,-.66],[0,0,-.18]],GUARD=[[.04,-.3,-.56],[.05,0,1.42]],CAST=[[.3,-.32,-.72],[-.35,0,-.1]];
+const REST=[[.371,-.348,-.67],[0,0,-.18]],GUARD=[[.04,-.3,-.56],[.05,0,1.42]],CAST=[[.3,-.32,-.72],[-.35,0,-.1]];
 const POSES={
  slashR:{w:[[.62,-.2,-.58],[.1,.55,-1.25]],e:[[-.3,-.42,-.72],[-.45,-.45,1.2]],trail:'flat'},
  slashL:{w:[[-.3,-.24,-.6],[-.2,-.5,1.3]],e:[[.6,-.44,-.7],[-.5,.5,-1.25]],trail:'flat',flip:true},
@@ -36,7 +37,10 @@ const lerp3=(a,b,k,out)=>{for(let i=0;i<3;i++)out[i]=a[i]+(b[i]-a[i])*k;return o
 const easeOut=k=>1-(1-k)**3,easeInOut=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2;
 export function createCombatGraphics(scene,camera,state,settings){
  const group=new T.Group();scene.add(group);const enemyMeshes=new Map(),fx=createSpellEffects(scene,settings);let heldId='',heldClass='',heldModel=null,recoil=0,castFlash=0,hurt=0,wardHit=0,ambient=0,anim=null,trailLife=0,beamTimer=0,portalTimer=0;
- const hands=new T.Group();camera.add(hands);scene.add(camera);hands.position.set(...REST[0]);const offhand=new T.Group();offhand.position.set(-.32,-.35,-.55);camera.add(offhand);const glow=orb(offhand,mat(0xb9a2ff,.1,2),0,.11,-.1,.035),handLight=new T.PointLight(0xc4a2ff,0,3);offhand.add(handLight);
+ const hands=new T.Group();camera.add(hands);scene.add(camera);hands.position.set(...REST[0]);const offhand=new T.Group();offhand.position.set(-.37,-.307,-.64);camera.add(offhand);const glow=orb(offhand,mat(0xb9a2ff,.1,2),0,.14,-.04,.022),handLight=new T.PointLight(0xc4a2ff,0,1.8);
+ const orbit=new T.Mesh(new T.TorusGeometry(.036,.0015,5,32),new T.MeshBasicMaterial({color:0xffdf92}));
+ orbit.rotation.x=.86;orbit.rotation.y=-.42;
+ offhand.add(handLight,orbit);
  const pose={p:[...REST[0]],r:[...REST[1]]},tmpP=[0,0,0],tmpR=[0,0,0];
  const castSeal=new T.Group();offhand.add(castSeal);castSeal.position.set(0,.13,-.14);const sealMaterial=new T.MeshBasicMaterial({color:0xcab7ff,transparent:true,opacity:.6,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false});for(const r of [.11,.145])castSeal.add(new T.Mesh(new T.TorusGeometry(r,.004,4,40),sealMaterial));for(let i=0;i<6;i++){const a=i/6*Math.PI*2,m=new T.Mesh(new T.OctahedronGeometry(.012),sealMaterial);m.position.set(Math.cos(a)*.13,Math.sin(a)*.13,0);castSeal.add(m);}
  // A single reusable ribbon traces each melee swing in camera space.
@@ -72,7 +76,29 @@ export function createCombatGraphics(scene,camera,state,settings){
  let decoyModel=null;const ghostMat=new T.MeshStandardMaterial({color:0xcfc4ff,emissive:0x6d5bd0,emissiveIntensity:.6,transparent:true,opacity:.45,depthWrite:false,roughness:.4});
  function decoyEvent(e){if(decoyModel){disposeModel(decoyModel);decoyModel=null;}if(e.phase!=='start')return;decoyModel=adventurerModel(e.archetype||'human');decoyModel.traverse(o=>{if(o.isMesh){o.material=ghostMat;o.castShadow=false;}});decoyModel.position.set(e.x,e.y,e.z);decoyModel.rotation.y=(e.yaw||0)+Math.PI;scene.add(decoyModel);}
  function emit(e){fx.emit(e);if(e.type==='decoy')decoyEvent(e);if(e.type==='swing')startSwing(e);if(e.type==='cast'){castFlash=1;glow.material=mat(e.color,0,2);handLight.color.setHex(e.color);sealMaterial.color.setHex(e.color);}if(e.type==='hurt'&&e.amount>0&&!e.dot)hurt=.5;if(e.type==='guard'||e.type==='parry')wardHit=1;if(e.type==='clear'){if(decoyModel){disposeModel(decoyModel);decoyModel=null;}recoil=castFlash=hurt=wardHit=0;anim=null;trailLife=0;trail.visible=false;beam.visible=false;}}
- function refreshWeapon(){const h=state().hero;if(heldId===h.equipped&&heldClass===h.archetype)return;heldId=h.equipped;heldClass=h.archetype;if(heldModel)disposeModel(heldModel);for(const child of [...hands.children])if(child!==tipGlow)child.removeFromParent();heldModel=weaponModel(h.equipped);heldModel.scale.setScalar(['crossbow','repeater'].includes(h.equipped)?.7:['halberd','scythe'].includes(h.equipped)?.4:.48);const box=new T.Box3().setFromObject(heldModel);tipGlow.position.set(0,Math.max(.15,box.max.y*.94),0);hands.add(heldModel);const skin=h.archetype==='ogre'?0x8b9d64:0xc59e7a;orb(heldModel,skin,0,.05,.04,.075,.1,.055);rod(heldModel,h.archetype==='wizard'?0x564378:0x484b40,0,-.1,.05,.067,.18);heldModel.traverse(o=>{if(o.isMesh)o.castShadow=false;});offhand.children.filter(c=>c.userData.hand).forEach(c=>c.removeFromParent());const hand=orb(offhand,skin,0,0,0,.057,.09,.045);hand.userData.hand=true;}
+ let grip=null,palm=null;
+ function refreshWeapon(){
+  const h=state().hero;
+  if(heldId===h.equipped&&heldClass===h.archetype)return;
+  if(!grip||heldClass!==h.archetype){
+   grip?.removeFromParent();palm?.removeFromParent();
+   grip=gauntlet(h.archetype);palm=gauntlet(h.archetype,true);
+   hands.add(grip);offhand.add(palm);
+  }
+  heldId=h.equipped;heldClass=h.archetype;
+  if(heldModel)disposeModel(heldModel);
+  heldModel=weaponModel(heldId);
+  const crossbow=['crossbow','repeater'].includes(heldId);
+  const scale=crossbow?.7:['halberd','scythe','sunsting'].includes(heldId)?.4:.48;
+  heldModel.scale.setScalar(scale);
+  const [x,y]=heldId==='longbow'?[0,.071]:heldId==='shortbow'?[.18,.38]:crossbow?[0,.16]:[0,.1];
+  heldModel.position.set(-x*scale,.032-y*scale,0);
+  grip.position.y=.032;
+  const box=new T.Box3().setFromObject(heldModel);
+  tipGlow.position.set(0,Math.max(.15,box.max.y*.94),0);
+  hands.add(heldModel);
+  heldModel.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+ }
  // Pose the weapon hand: scripted swings first, then charge windups, guard, and rest (damped).
  function animateHands(tick,time,combat,moving){const blocking=combat.blocking,kind=weaponKind(),h=state().hero,w=WEAPONS[h.equipped];let target=REST;
   if(anim){anim.t+=tick/anim.dur;const spec=POSES[anim.name]||POSES.slashR,k=Math.min(1,anim.t),antic=anim.charged?.08:.18;
@@ -88,7 +114,7 @@ export function createCombatGraphics(scene,camera,state,settings){
   hands.position.set(pose.p[0],pose.p[1]+bob,pose.p[2]+kick);hands.rotation.set(pose.r[0]-kick*2,pose.r[1],pose.r[2]);
   trailLife=Math.max(0,trailLife-tick*4.6);trail.visible=trailLife>0;trailMaterial.opacity=trailLife*trailLife*.55;
   const riposte=(combat.riposte||0)>0&&kind==='melee';tipGlow.visible=riposte;if(riposte){tipGlow.material.opacity=.55+Math.sin(time*12)*.35;tipGlow.scale.setScalar(.03+Math.sin(time*9)*.008);}}
- function updateBeam(combat,tick,time){const ch=combat.channel;if(!ch?.end||!Number.isFinite(ch.end.x)){beam.visible=false;return;}offhand.getWorldPosition(beamFrom);beamFrom.y+=.08;beamTo.set(ch.end.x,ch.end.y,ch.end.z);beamDir.subVectors(beamTo,beamFrom);const length=beamDir.length();if(length<.05){beam.visible=false;return;}beam.visible=true;beam.position.copy(beamFrom).addScaledVector(beamDir,.5);beam.quaternion.setFromUnitVectors(up,beamDir.normalize());const flick=1+Math.sin(time*31)*.12;beamCore.scale.set(.035*flick,length,.035*flick);beamGlow.scale.set(.14*flick,length,.14*flick);beamGlow.material.opacity=.26+Math.sin(time*17)*.08;
+ function updateBeam(combat,tick,time){const ch=combat.channel;if(!ch?.end||!Number.isFinite(ch.end.x)){beam.visible=false;return;}glow.getWorldPosition(beamFrom);beamTo.set(ch.end.x,ch.end.y,ch.end.z);beamDir.subVectors(beamTo,beamFrom);const length=beamDir.length();if(length<.05){beam.visible=false;return;}beam.visible=true;beam.position.copy(beamFrom).addScaledVector(beamDir,.5);beam.quaternion.setFromUnitVectors(up,beamDir.normalize());const flick=1+Math.sin(time*31)*.12;beamCore.scale.set(.035*flick,length,.035*flick);beamGlow.scale.set(.14*flick,length,.14*flick);beamGlow.material.opacity=.26+Math.sin(time*17)*.08;
   beamTimer+=tick;if(beamTimer>.035){beamTimer=0;const color=ch.targetId?0xfff0b0:0xffd66b;for(let i=0;i<(settings.quality==='low'?1:3);i++)fx.particle(beamTo,color,{vx:(Math.random()-.5)*3,vy:1+Math.random()*2,vz:(Math.random()-.5)*3,life:.35+Math.random()*.3,size:.18,gravity:3});}}
  function updateEchoes(combat,time){const h=state().hero,day=state().day;for(const m of echoMarkers){const boss=combat.bosses?.find(b=>b.boss===m.key),fallen=h.bosses?.includes(m.key),ready=fallen&&boss?.dead&&h.echoes?.[m.key]!==day;m.g.visible=!!fallen&&!(boss&&!boss.dead);if(!m.g.visible)continue;m.crystal.rotation.y=time*(ready?1.2:.3);m.crystal.position.y=1.5+Math.sin(time*1.6+m.g.position.x)*(ready?.12:.03);m.ringMat.opacity=ready?.5+Math.sin(time*2.4)*.2:.12;m.crystal.scale.setScalar(ready?1:.7).y*=ready?1.7:1.2;}}
  function updatePortal(combat,tick,time){const king=(combat.bosses||combat.enemies||[]).find(e=>e.boss==='hollow');portal.visible=!!king&&!king.dormant&&!king.dead;if(!portal.visible)return;portalUniforms.time.value=time;portal.lookAt(camera.position.x,portal.position.y,camera.position.z);portalRing.rotation.z=time*.4;portal.scale.setScalar(1+Math.sin(time*1.7)*.03);portalTimer+=tick;if(portalTimer>.08){portalTimer=0;const a=Math.random()*Math.PI*2;fx.particle({x:portal.position.x+Math.cos(a)*2.6,y:portal.position.y+Math.sin(a)*2.6,z:portal.position.z},0xcaa8ff,{vx:-Math.cos(a)*1.2,vy:-Math.sin(a)*1.2,life:1.2,size:.22,drag:.4});}}
@@ -99,6 +125,7 @@ export function createCombatGraphics(scene,camera,state,settings){
    const far=Math.hypot(e.x-player.x,e.z-player.z)>(e.boss?230:150);g.visible=!e.dead&&!e.dormant&&!far;if(!g.visible)continue;
    const u=g.userData;u.ice.visible=e.chill>0||e.iceLock>0;u.roots.visible=e.bind>0;u.flash.material.opacity=Math.max((e.flash||0)*2,e.echo?.15+Math.sin(time*3+e.x)*.05:0);u.flash.material.color.setHex(e.echo?BOSSES[e.boss]?.color??0xc6a4ff:0xffdfb5);u.stars.visible=(e.stagger||0)>0;if(u.stars.visible){u.stars.rotation.y=time*4;u.stars.position.y=size.y*1.75+.35+Math.sin(time*6)*.05;}
    const moved=!paused&&Math.hypot(g.position.x-e.x,g.position.z-e.z)>.002,atk=e.attack,prog=atk?.total?Math.min(1,1-atk.remaining/atk.total):0,wind=e.windup>0&&e.windupTotal?1-e.windup/e.windupTotal:0;
+   u.poseWild?.(time+(e.wander||0),moved,atk?prog:wind,atk?.atk?.id);
    const canine=e.kind==='wolf'||e.kind==='frostwolf';for(let i=0;i<(u.legs||[]).length;i++)u.legs[i].rotation.x=moved?Math.sin(time*9+(canine?(i===0||i===3?0:Math.PI):i*Math.PI))*.32:0;if(canine){u.head.rotation.x=atk?-.12:Math.sin(time*1.7)*.025;u.tail.rotation.y=Math.sin(time*3)*.08;}
    for(let i=0;i<(u.arms||[]).length;i++){const arm=u.arms[i];arm.rotation.x=e.windup>0?-.6-Math.sin(wind*Math.PI/2)*1.1:atk?-.4-Math.sin(prog*Math.PI/2)*(e.kind==='colossus'?1.5:1.2):moved?Math.sin(time*9+i*Math.PI)*.2:Math.sin(time*1.3+i)*.06;}
    if(u.neck){u.neck.rotation.y=Math.sin(time*.6)*.14;u.neck.rotation.x=atk?-.3*Math.sin(prog*Math.PI):Math.sin(time*.8)*.05;}
@@ -109,7 +136,22 @@ export function createCombatGraphics(scene,camera,state,settings){
    if(u.core)u.core.scale.setScalar(.5*(1+Math.sin(time*3)*.08+prog*.35));
    g.position.set(e.x,surfaceAt(e.x,e.z),e.z);g.rotation.y=e.heading;if(e.kind==='wraith')g.position.y+=.14+Math.sin(e.x+time*2)*.12;if(e.kind==='witch')g.position.y+=.55+Math.sin(time*1.4)*.18;if(e.stagger>0&&e.boss)g.rotation.z=Math.sin(time*7)*.04;else g.rotation.z=0;}}
  function update(dt,time,combat,playing,paused,moving){const h=state().hero,p=state().position,tick=paused?0:dt;refreshWeapon();hands.visible=offhand.visible=playing&&!paused;recoil=Math.max(0,recoil-tick*4);castFlash=Math.max(0,castFlash-tick*2.2);hurt=Math.max(0,hurt-tick);wardHit=Math.max(0,wardHit-tick*3);
-  animateHands(tick,time,combat,moving);offhand.rotation.z=castFlash*.5;offhand.position.z=-.55+(combat.channel?-.08:0);glow.scale.setScalar(1+castFlash*4+(combat.channel?2.5:0));handLight.intensity=castFlash*3+(combat.channel?2:0);castSeal.visible=castFlash>0||!!combat.channel;castSeal.scale.setScalar(.6+Math.max(castFlash,combat.channel?.7:0));castSeal.rotation.z=time*(combat.channel?5:2);sealMaterial.opacity=Math.max(castFlash*.8,combat.channel?.7:0);
+  animateHands(tick,time,combat,moving);const casting=combat.channel?1:castFlash;
+  const width=Math.min(1,camera.aspect/1.38);
+  hands.position.x*=width;
+  offhand.rotation.z=.09+casting*.23;
+  offhand.position.set((-.348+casting*.04)*width,-.307+casting*.045,-.64-casting*.09);
+  const focus=SPELLS[h.slots[h.selected]],ready=focus&&h.mana>=focus.cost&&!h.cooldowns[h.slots[h.selected]];
+  if(!casting&&focus){
+   glow.material=mat(focus.color,.1,1.75);handLight.color.setHex(focus.color);
+  }
+  const sway=settings.reducedMotion?0:Math.sin(time*2.5);
+  glow.position.y=.135+sway*.007+casting*.035;
+  glow.scale.setScalar(.021+casting*.032+sway*.001);
+  handLight.position.copy(glow.position);handLight.intensity=.12*casting+(ready?.018:0);
+  orbit.position.copy(glow.position);orbit.rotation.z=time;
+  glow.visible=!!casting||!!ready;orbit.visible=!!ready&&!casting;
+  castSeal.visible=castFlash>0||!!combat.channel;castSeal.scale.setScalar(.6+Math.max(castFlash,combat.channel?.7:0));castSeal.rotation.z=time*(combat.channel?5:2);sealMaterial.opacity=Math.max(castFlash*.8,combat.channel?.7:0);
   ward.visible=playing&&h.effects.ward>0&&h.shield>0;ward.position.set(p.x,surfaceAt(p.x,p.z)+1,p.z);wardMaterial.uniforms.time.value=time;wardMaterial.uniforms.impact.value=wardHit;
   wisp.visible=playing&&h.effects.wisp>0;wisp.position.set(p.x+Math.cos(time*1.4),surfaceAt(p.x,p.z)+2.2+Math.sin(time*2)*.2,p.z+Math.sin(time*1.4));wisp.rotation.y=time;wisp.rotation.z=Math.sin(time)*.2;
   const target=playing&&!paused?combat.aim():null;aim.visible=!!target;if(target){aim.position.set(target.x,target.y,target.z);aim.scale.setScalar(target.radius);aim.material.color.setHex(target.color);aim.material.opacity=.22+Math.sin(time*3)*.08;}

@@ -5,7 +5,7 @@ import {BOSSES,inHazard} from './bosses.js';
 const RED=0xff3b2a,UNBLOCKABLE=0xff2d86,SHAPES={circle:0,pool:0,ring:1,cone:2,line:3},RAIN=new Set(['hail','meteors','crowns']),WAVES={ice:0x9fe4ff,rift:0xc6a4ff};
 // Rain circles are recognised by an explicit field or by the boss's rain radius (unique among its circles).
 const RAIN_R=Object.fromEntries(Object.entries(BOSSES).map(([k,b])=>[k,b.attacks.find(a=>a.shape==='rain')?.radius])),SELF=new Set(['parry','evade','dodge','guard-break','reflect']);
-const POOL_STYLE={mire:[0x22360e,0x8fdc4f,0],cinder:[0x6a1603,0xffa040,1.3]};
+const POOL_STYLE={bloom:[0x421248,0xff92db,.3],sun:[0x073a42,0x63ffe9,.7],mire:[0x22360e,0x8fdc4f,0],cinder:[0x6a1603,0xffa040,1.3]};
 const num=(v,d=0)=>Number.isFinite(v)?v:d,isRain=e=>!!e.rain||RAIN.has(e.attack)||e.shape==='circle'&&Math.abs(num(e.radius)-num(RAIN_R[e.style],-9))<.01,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),has=e=>Number.isFinite(e?.x)&&Number.isFinite(e?.z);
 const VS=`varying vec2 vL;void main(){vL=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 // Hazard telegraph: faint shape, a fill growing from the origin that reaches the rim at resolve, a pulsing rim.
@@ -143,7 +143,16 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
   else if(e.style==='mire'){for(const p of pts)for(let i=0;i<qn(7);i++)particle({x:p.x,y:p.y+.15,z:p.z},i%3?0x8fdc4f:0x4f8f2a,{vx:(Math.random()-.5)*3,vz:(Math.random()-.5)*3,vy:3.5+Math.random()*2.5,gravity:11,life:.7,size:.2});if(round)ripple(c,R,0x8fdc4f,.55,R*.3);}
   else if(e.style==='cinder'){for(const p of pts)burst({x:p.x,y:p.y+.2,z:p.z},i2(p)?0xffd27a:0xff8a3d,10,4.5,'ember');shockwave(c,round?R:Math.min(8,R||4),0xff7a2a,.6);}
   else if(e.style==='hollow'){shards(pts,c,true);for(const p of pts)for(let i=0;i<qn(4);i++)particle({x:p.x+(Math.random()-.5)*.6,y:p.y+.2,z:p.z+(Math.random()-.5)*.6},i%2?0xc6a4ff:0x7b4dff,{vy:2+Math.random()*2,life:.8,size:.24,drag:.5});if(round)ripple(c,R,0xc6a4ff,.5,R*.4);}
-  else for(const p of pts)burst({x:p.x,y:p.y+.2,z:p.z},col,8,3);
+  else if(e.style==='amber'){
+   for(const p of pts)burst(p,i2(p)?0xffd360:0xd26428,10,5,'dust');
+   if(round)ripple(c,R,col,.6,R*.2);
+  }else if(e.style==='bloom'){
+   for(const p of pts)for(let i=0;i<qn(4);i++)particle(p,i%2?0xffbdeb:0xbaa2ff,{vy:1.5+i*.5,life:.85,size:.32,drag:1});
+   ripple(c,R,col,.65,R*.15);
+  }else if(e.style==='sun'){
+   for(const p of pts)burst(p,i2(p)?0xffcf77:col,8,4,'spark');
+   if(round)shockwave(c,R,col,.5);
+  }else for(const p of pts)burst({x:p.x,y:p.y+.2,z:p.z},col,8,3);
   if(e.unblockable)shockwave(c,Math.min(Math.max(R,4),16),UNBLOCKABLE,.55);
   const hz=hazards.get(e.id);if(hz?.fall&&e.style)burst({x:e.x,y:c.y+.3,z:e.z},col,24,4,styleBurst(e.style));
  }
@@ -224,7 +233,7 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
  }
  function sparkRingAt(e,color){const g=new T.Group();g.position.set(e.x,e.y,e.z);if(Number.isFinite(player?.x))g.rotation.y=Math.atan2(player.x-e.x,player.z-e.z);const r=mesh(g,torusGeometry,mat(color,.9));add(g,.25,age=>{r.scale.setScalar(.15+age*.6);},'base');}
  function makeBolt(p){
-  const g=new T.Group(),ice=p.element==='ice',arrow=['longbow','crossbow','shortbow','repeater'].includes(p.weapon),col=p.color??0xbaa7ee;
+  const g=new T.Group(),ice=p.element==='ice',arrow=['hornbow','longbow','crossbow','shortbow','repeater'].includes(p.weapon),col=p.color??0xbaa7ee;
   if(p.wave){const c=WAVES[p.wave]??col;mesh(g,crescent,mat(0xe8faff,.6)).scale.setScalar(1.35);mesh(g,crescent,mat(c,.4)).scale.set(1.55,1.4,1.55);g.userData.wave=c;}
   else if(arrow){const shaft=mesh(g,new T.CylinderGeometry(.017,.017,.65,5),new T.MeshStandardMaterial({color:0x998363,roughness:.8}));shaft.rotation.x=Math.PI/2;const tip=mesh(g,crystal,new T.MeshStandardMaterial({color:0xb9c4c7,metalness:.6,roughness:.35}));tip.scale.set(.045,.045,.11);tip.position.z=.4;for(let i=0;i<3;i++){const feather=mesh(g,crystal,new T.MeshBasicMaterial({color:0xc6bca6}));feather.position.set(Math.cos(i*2.094)*.032,Math.sin(i*2.094)*.032,-.26);feather.scale.set(.045,.014,.09);feather.rotation.z=i*2.094;}if(p.heavy)shell(g,col,.3).scale.set(.09,.09,.5);}
   else if(ice){const core=mesh(g,crystal,new T.MeshStandardMaterial({color:0xc5e6ee,emissive:col,emissiveIntensity:.4,metalness:.25,roughness:.2}));core.scale.set(.12,.12,.65);shell(g,col,.45).scale.set(.19,.19,.72);for(let i=0;i<3;i++){const m=mesh(g,crystal,mat(col,.65)),a=i*2.094;m.position.set(Math.cos(a)*.16,Math.sin(a)*.16,-.24);m.scale.set(.035,.035,.22);}}
@@ -243,7 +252,7 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
   if(!Number.isFinite(dt)||dt<0)return;time+=dt;root.visible=playing;if(!playing)return;particleMaterial.uniforms.viewport.value=Math.min(1400,(globalThis.innerHeight||700)*(globalThis.devicePixelRatio||1));player=combat?.player||null;
   const ids=new Set();for(const p of combat?.projectiles||[]){if(!p||!Number.isFinite(p.x+p.y+p.z))continue;ids.add(p.id);let g=bolts.get(p.id);if(!g){g=makeBolt(p);bolts.set(p.id,g);}g.position.set(p.x,p.y,p.z);g.lookAt(p.x+num(p.dx),p.y+num(p.dy),p.z+num(p.dz,1));if(!p.wave)g.rotation.z+=time*2;g.userData.trail+=dt;if(g.userData.trail>.025){g.userData.trail=0;
    if(p.wave){const l=Math.hypot(num(p.dx),num(p.dz))||1,fx=num(p.dx)/l,fz=num(p.dz)/l,col=g.userData.wave;for(let i=0;i<qn(6);i++){const a=(Math.random()*2-1)*1.1,r=1.5;particle({x:p.x+(fx*Math.cos(a)+fz*Math.sin(a))*r,y:p.y+(Math.random()-.5)*.5,z:p.z+(fz*Math.cos(a)-fx*Math.sin(a))*r},i%3?col:0xffffff,{life:.35,size:.2,vy:.2,drag:2});}}
-   else{const arrow=['longbow','crossbow','shortbow','repeater'].includes(p.weapon),n=arrow?(p.heavy?3:1):settings.quality==='low'?2:5,col=p.weapon==='reflect'?0xffe6a0:p.color;for(let i=0;i<n;i++){const t=i/n*.045*p.speed;particle({x:p.x-num(p.dx)*t,y:p.y-num(p.dy)*t,z:p.z-num(p.dz)*t},col,{style:p.element==='fire'?'ember':p.element==='ice'?'ice':'spark',life:arrow?(p.heavy?.4:.18):.4+Math.random()*.2,size:arrow?(p.heavy?.16:.06):p.element==='fire'?.28:.14,vy:p.element==='fire'?.5:0,drag:1});}}}}
+   else{const arrow=['hornbow','longbow','crossbow','shortbow','repeater'].includes(p.weapon),n=arrow?(p.heavy?3:1):settings.quality==='low'?2:5,col=p.weapon==='reflect'?0xffe6a0:p.color;for(let i=0;i<n;i++){const t=i/n*.045*p.speed;particle({x:p.x-num(p.dx)*t,y:p.y-num(p.dy)*t,z:p.z-num(p.dz)*t},col,{style:p.element==='fire'?'ember':p.element==='ice'?'ice':'spark',life:arrow?(p.heavy?.4:.18):.4+Math.random()*.2,size:arrow?(p.heavy?.16:.06):p.element==='fire'?.28:.14,vy:p.element==='fire'?.5:0,drag:1});}}}}
   for(const [id,g]of bolts)if(!ids.has(id)){disposeObject(g);bolts.delete(id);}
   const seen=new Set();for(const s of combat?.foeShots||[]){if(!Number.isFinite(s.x+s.y+s.z))continue;seen.add(s.id);let g=shots.get(s.id);if(!g){if(shots.size>=64)continue;g=makeShot(s);shots.set(s.id,g);}g.position.set(s.x,s.y,s.z);g.lookAt(s.x+num(s.dx),s.y+num(s.dy),s.z+num(s.dz,1));g.rotation.z+=time*5;if(g.userData.glint)g.userData.glint.scale.setScalar(.4+Math.sin(time*14)*.06);g.userData.trail+=dt;if(g.userData.trail>.03){g.userData.trail=0;const col=s.color??0xff5a3c,sp=num(s.speed,12);for(let i=0;i<qn(3);i++){const t=i*.012*sp;particle({x:s.x-num(s.dx)*t+(Math.random()-.5)*.12,y:s.y-num(s.dy)*t+(Math.random()-.5)*.12,z:s.z-num(s.dz)*t+(Math.random()-.5)*.12},col,{life:.35+Math.random()*.15,size:s.element==='fire'?.3:.2,vy:s.element==='fire'?.6:0,drag:1});}}}
   for(const [id,g]of shots)if(!seen.has(id)){disposeObject(g);shots.delete(id);}

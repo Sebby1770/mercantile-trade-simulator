@@ -180,7 +180,7 @@ export function createGrassField(scene,{settings={},heightAt=()=>0,allowed=()=>t
  for(let i=0;i<count;i++){mesh.setMatrixAt(i,zero);mesh.setColorAt(i,base[0]);}
  const owner=new Array(slots).fill(null),where=new Map();let centre=null,dirty=false;scene.add(mesh);
  function fill(slot,ci,cj){const r=rng(Math.imul(ci,73856093)^Math.imul(cj,19349663)^0x5bd1e995),start=slot*per;
-  for(let k=0;k<per;k++){const x=(ci+r())*cell,z=(cj+r())*cell,h=.35+r()*.5,yaw=r()*Math.PI,lean=(r()-.5)*.35,shade=r();
+  for(let k=0;k<per;k++){const x=(ci+r())*cell,z=(cj+r())*cell,h=.13+r()*.24,yaw=r()*Math.PI,lean=(r()-.5)*.35,shade=r();
    if(!allowed(x,z)){mesh.setMatrixAt(start+k,zero);continue;}
    v.set(x,heightAt(x,z)-.02,z);e.set(lean,yaw,lean*.6);qt.setFromEuler(e);sc.set(1+r()*.5,h,1+r()*.5);m.compose(v,qt,sc);mesh.setMatrixAt(start+k,m);
    const t=tint?.(x,z);c.copy(base[Math.floor(shade*4)%4]);if(t)c.lerp(t,.65);c.multiplyScalar(.85+r()*.3);mesh.setColorAt(start+k,c);}

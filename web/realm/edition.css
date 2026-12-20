@@ -1,0 +1,211 @@
+/* The title illustration and hand-drawn merchant seal. */
+.menu {
+  --gold: #f4d490;
+  background: linear-gradient(0deg,#04141ed9,transparent 19%),
+              linear-gradient(90deg,#03141ef2 0%,#071c26d6 21%,#05172280 36%,transparent 57%),
+              url('../assets/elderwood.webp') center center / cover no-repeat #0b2026;
+  padding: 0 5vw;
+  overflow-y: auto;
+}
+.menu-content {width: max-content; max-width: 100%; text-align:center; padding: 30px 0 72px}
+.heraldry {display: flex; align-items: center; justify-content: center; gap: 13px}
+.heraldry img {width: clamp(58px,9vh,90px);filter: drop-shadow(0 2px 7px #051617)}
+.heraldry::before,.heraldry::after {content:'';width:22%;height:1px;background:linear-gradient(90deg,transparent,#e2bf79)}
+.heraldry::after {transform: rotate(180deg)}
+.menu h1 {font-size:clamp(70px,7.65vw,132px);color:#fff5d9;font-weight:600;letter-spacing:-.045em;margin:10px 0 0;text-shadow:0 3px 25px #030e15}
+.menu h1 span {font-size:clamp(14px,1.4vw,23px);color:var(--gold);text-transform:uppercase;letter-spacing:.27em;line-height:1.5;margin:10px auto 0;padding-left:.27em;font-weight:600}
+.intro {font-size:clamp(13px,1.06vw,17px);color:#f5f4e7;line-height:1.8;margin:clamp(22px,4vh,44px) 0 0;text-shadow:0 1px 6px #00131f}
+.menu-actions {align-items:center;margin-top:clamp(24px,4.4vh,46px);gap:10px}
+#play {min-width: min(285px,80vw); padding:17px 28px;color:#172127;font:bold 20px var(--serif);background:linear-gradient(115deg,#c59952,#ffe7a9 51%,#dcb369);outline:1px solid #714a288c;outline-offset:-5px;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px), calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+#play:enabled:is(:hover,:focus-visible){filter:brightness(1.15);outline:2px solid #4b371a}
+#play span {font:16px/1.55 Georgia}
+.menu-links {display:flex;gap:17px;align-items:center;color:#f0ead5;font-size:14px}
+.menu-links i {width:4px;height:4px;transform:rotate(45deg);background:var(--gold)}
+.menu .text-button{color:#f0ead5}
+.menu .text-button:hover,.menu a:hover{color:var(--gold)}
+.menu-footer {position:absolute;left:5vw;right:5vw;bottom:4vh;color:#fff4d3;align-items:center}
+.edition {font:600 16px var(--serif);letter-spacing:.13em;font-variant:small-caps;color:#f3d79a}
+.control-intro {margin:0;color:#e9ece1}
+.control-intro kbd:not(:first-child) {margin-left:9px}
+@media(max-height:610px){.menu-content{padding:22px 0}.menu-footer{display:none}.menu h1{font-size:64px}.heraldry img{width:50px}.menu .intro,.menu-actions{margin-top:16px}}
+@media(max-aspect-ratio:6/5){
+  .menu{background:linear-gradient(0deg,#03121cf7 0%,#061924d1 44%,transparent 85%),url('../assets/elderwood.webp') 77% top/auto 90% no-repeat #03121c}
+  .menu-content{margin:auto auto 0;padding:45px 0 64px}
+  .menu h1{font-size:clamp(54px,14vw,96px)}
+  .menu h1 span{font-size:clamp(12px,2.6vw,18px)}
+  .menu-footer{justify-content:center;bottom:2vh}
+  .menu .control-intro{display:none}
+  .menu .edition{margin:auto;display:block;max-width:none;font-size:13px}
+  .menu .intro{margin-top:18px;font-size:13px}
+  .menu-actions{margin-top:20px}
+}
+
+/* Character selection */
+#panel[data-view=characters] {width:min(1040px,95vw);max-height:94dvh;background:linear-gradient(128deg,#182e32,#101d29 80%);padding:clamp(18px,2.8vw,36px)}
+#panel[data-view=characters] .panel-heading {padding-bottom:15px;margin-bottom:20px}
+.character-choice {grid-template-columns:minmax(176px,.9fr) minmax(260px,1.15fr) minmax(215px,1fr);gap:clamp(12px,2vw,30px)}
+.character-display {background:radial-gradient(ellipse, color-mix(in srgb,var(--tint) 25%,transparent),transparent 70%);border:0}
+.character-display #hero-preview {height:min(47vh,390px);cursor:grab;touch-action:none;position:relative}
+.character-display #hero-preview:active {cursor:grabbing}
+.character-display::before {content:'';position:absolute;width:88%;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--tint) 22%,transparent);border-radius:100%;left:6%;top:45%;transform:translateY(-50%);outline:1px dashed #e4d7bf25;outline-offset:10px}
+.character-option {padding:14px;gap:12px}
+.character-option small {line-height:1.5}
+.character-number {min-width:21px;text-align:center}
+.character-bio h3 {font:600 clamp(25px,2.4vw,38px) / 1.08 var(--serif);margin:0;color:var(--tint)}
+.character-bio p {font-size:14px;line-height:1.7;color:#d2dad8;margin:9px 0}
+.character-bio .primary {margin-top:14px;min-width:0;width:100%;text-align:center;padding:14px 10px;font-size:15px}
+.character-bio .primary span {margin-left:4px;float:none;font-size:15px}
+.gear-label {text-transform:uppercase;color:var(--tint);letter-spacing:.15em;font-weight:700;font-size:10px}
+.choice-note {text-align:center;margin:20px 0 0;font-size:12px;color:#bbc7c6}
+@media(max-width:800px){
+  .character-choice {grid-template-columns:1fr 1fr}
+  .character-bio {grid-column:1/-1}
+  .character-bio .character-stats{margin:10px auto;padding:7px 0}
+  .character-bio .character-stats b {font-size:19px;display:inline}
+  .character-option {padding:9px 8px;gap:7px}
+  .character-bio p {font-size:13px;line-height:1.45;margin:5px 0}
+  .character-display #hero-preview{height:min(39vh,280px)}
+  .character-option strong {font-size:21px}
+  .character-number{font-size:15px;min-width:14px}
+  .character-list{gap:6px}
+  .character-option small{font-size:10px}
+  #panel[data-view=characters] .panel-heading {margin-bottom:12px;padding-bottom:12px}
+}
+
+/* Map and hunt selector */
+#panel[data-view=map] {width:min(1020px,95vw);max-height:96dvh;padding:22px 26px}
+#panel[data-view=map] .panel-heading{padding-bottom:14px;margin-bottom:16px}
+#panel[data-view=map] .panel-heading h2{font-size:33px}
+.atlas{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,32%);gap:24px}
+.atlas-sheet{display:flex;align-items:center;flex-direction:column;justify-content:center}
+.atlas .map-canvas{max-height:min(65dvh,620px);width:auto;max-width:100%;height:auto;aspect-ratio:900/840}
+.atlas .map-legend{font-size:11px;gap:6px 12px;justify-content:center;margin-top:10px}
+.hunt-list p{font-size:12px;color:#bccbc9;line-height:1.65;margin:4px 0 10px}
+.hunt-list p:last-child{margin:10px 0 0}
+.hunt-list button{display:flex;align-items:center;gap:13px;width:100%;padding:clamp(6px,1vh,11px) 9px;text-align:left;border:0;border-bottom:1px solid #b5bdc226;background:transparent}
+.hunt-list button:hover,.hunt-list button[aria-pressed=true]{background:#e0c99212;box-shadow:inset 2px 0 var(--sigil)}
+.hunt-list button b{margin-left:auto;font-weight:500;color:var(--sigil);font-size:12px}
+.hunt-list i{color:var(--sigil);font:normal 22px Georgia;width:22px;text-align:center}
+.hunt-list strong,.hunt-list small{display:block}
+.hunt-list strong{font:600 20px/1.12 var(--serif)}
+.hunt-list small{font-size:11px;color:#bfcecb}
+.legend-entry [data-action=hunt]{font-size:12px;color:var(--legend);padding:8px 14px;margin-top:10px}
+@media(max-width:740px){
+  #panel[data-view=map]{padding:16px}
+  .atlas{display:block}
+  .atlas .map-canvas{max-height:none;width:100%}
+  .hunt-list{margin-top:14px}
+}
+
+/* Leave the centre of the screen clear for melee and spell telegraphs. */
+#hud::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#06121f6e,transparent 19%,transparent 68%,#020c19b5);pointer-events:none}
+#hud .hud-top{top:20px}
+#hud .location{gap:10px}
+#hud .location h2{font-size:30px}
+#hud .quest-tracker{top:100px;pointer-events:none;padding:8px 30px 9px 12px;background:linear-gradient(90deg,#0a1726a3,transparent)}
+#hud .quest-tracker p{margin:4px 0 2px;font:600 21px/1.26 var(--serif)}
+#hud .quest-tracker small{color:#f8eccd}
+#hud .resources{background:#091a26b8;border-color:#dfc68a59;padding:8px 14px}
+#hud .compass{color:white}
+#hud .compass>div{color:#ffdc92}
+#hud .interaction{top:55%;z-index:4}
+#hud #toast{bottom:auto;top:13%;font-size:13px;z-index:4;max-width:min(40vw,480px);width:max-content;border-color:#e7ce946e;color:#fff3d2;background:#091925e6}
+#hud.boss-fight #toast{top:auto;bottom:26%}
+#hud .world-marker{color:#ffdf92;filter:drop-shadow(0 1px 3px #001019);pointer-events:none}
+#hud .world-marker small{background:#0c1824c4;padding:3px 8px;white-space:nowrap}
+@media(min-width:900px) and (pointer:fine){
+  #hud .rpg-vitals{bottom:79px;width:clamp(176px,19vw,252px)}
+  .vitals-heading{font-size:13px}
+  #hud .minimap-wrap{position:fixed;top:89px;right:34px;width:128px;height:128px;border:2px solid #d3b773;box-shadow:0 0 0 4px #101e2bc2,0 3px 13px #06131b88}
+  #hud .hud-bottom{bottom:17px}
+  #hud .quick-actions{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);margin:0;gap:10px}
+  #hud .quick-actions button,#hud .combat-buttons button{padding:5px 4px;font-size:11px;background:none;border:0;text-shadow:0 1px 4px #020d18}
+  #hud .quick-actions button:hover,#hud .combat-buttons button:hover{color:var(--gold)}
+  #hud .combat-dock{bottom:52px;width:max-content}
+  #hud .combat-buttons{max-width:none;gap:8px;margin:6px auto -8px}
+  #hud .combat-buttons kbd,#hud .quick-actions kbd{font-size:10px;padding:2px 4px;background:#0e1c29ab}
+  #hud .spell-hotbar button{border-radius:3px;font-weight:500}
+  #hud .weapon-readout {font:600 18px var(--serif);margin:0 auto 12px;line-height:1.2;color:#fff5dc}
+  #hud .weapon-readout small{font:11px var(--font);color:#f8edd5}
+  #hud #toast{max-width:min(38vw,450px)}
+  #hud .status-bars{width:clamp(176px,19vw,252px)}
+}
+@media(max-width:899px) {
+  #hud .quest-tracker{top:85px;max-width:42vw;padding-right:4px}
+  #hud .quest-tracker p{font-size:16px}
+  #hud .location h2{font-size:23px}
+  #hud #toast{top:23%;max-width:82vw}
+  #hud .interaction{max-width:88vw;white-space:normal;padding:9px 12px;font-size:12px}
+}
+
+#hud.boss-fight .compass,#hud.boss-fight .minimap-wrap{visibility:hidden}
+#hud.boss-fight #boss-bar{top:18px}
+#hud.boss-fight #boss-bar~#enemy-target{top:105px}
+#boss-phase{display:inline-block;padding:4px 12px;background:#061520aa;letter-spacing:.12em}
+#boss-bar.casting #boss-phase{background:linear-gradient(90deg,#91452188 var(--windup),transparent var(--windup)),#101d28e8;color:#ffe2a1}
+#boss-bar.casting.unblockable #boss-phase{background:linear-gradient(90deg,#ac2343b3 var(--windup),transparent var(--windup)),#101d28e8;color:#ffe3ef}
+#hud.boss-fight #combat-callout{top:24%;background:#0b1629c9;padding:5px 8px}
+@media(max-width:850px){
+  #hud.boss-fight #boss-bar{top:68px}
+  #hud.boss-fight #boss-bar~#enemy-target{top:154px}
+  #hud.boss-fight #combat-callout{top:31%}
+}
+.atlas-tabs {display:flex;margin-bottom:6px}
+.atlas-tabs button {justify-content:center;font:600 20px var(--serif);color:#aebdbf}
+.atlas-tabs button[aria-pressed=true] {color:#f0d29a;border-bottom:1px solid;box-shadow:none}
+.market-stop {border-bottom:1px solid var(--line);padding:10px 0}
+.market-stop h4 {font:600 21px var(--serif);margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.market-stop h4 small {font:11px var(--font);color:#bfcacc}
+.market-stop>div {display:grid;grid-template-columns:1fr 40px 14px 78px 37px;gap:3px;font-size:11px;color:#c7d2cc;line-height:1.9}
+.market-stop b {text-align:right;color:#f0d29a}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:720px) {
+  #hud .compass {display:none}
+  #hud .quest-tracker {top:74px;max-width:65vw;padding:4px 8px}
+  #hud .quest-tracker small {line-height:1.35;display:block}
+  #hud .resources{padding:6px 8px}
+  #hud .location h2 {font-size:21px}
+  #hud .location .eyebrow {font-size:8px}
+  #hud #toast {top:30%;font-size:11px;padding:7px 9px}
+  #hud .spell-hotbar button {width:min(22vw,80px)}
+  #hud .spell-hotbar {gap:4px}
+  .market-stop>div{grid-template-columns:1fr 38px 12px 66px 35px;gap:1px;font-size:10px}
+}
+@media(pointer:coarse) and (max-width:720px) and (min-height:640px){
+  #hud .rpg-vitals{top:164px}
+  #hud .rpg-vitals .vital{margin:5px 0}
+  #hud .minimap-wrap{top:73px}
+  #hud .hud-bottom .quick-actions{bottom:245px}
+  #hud .touch-combat {bottom:210px}
+  #hud #touch-use{width:63px;height:63px;bottom:140px}
+  #hud #touch-sprint{bottom:275px}
+  #hud #toast{top:34%}
+  #hud #joystick {width:104px;height:104px;bottom:145px;border-color:#fff8d478;background:#0b1c27a3}
+  #hud #joystick i{left:30px;top:30px}
+}
+@media(pointer:coarse) and (max-height:540px) and (orientation:landscape){
+  #hud .hud-top {top:10px;left:12px;right:12px}
+  #hud .compass,#hud .status-bars,#hud .location .crest,#hud .minimap-wrap,#hud .quest-tracker small {display:none}
+  #hud .location h2{font-size:19px}
+  #hud .resources{font-size:11px;padding:3px 7px}
+  #hud .resources strong {font-size:13px}
+  #hud .quest-tracker{top:53px;left:12px;max-width:26vw;padding:2px 4px}
+  #hud .quest-tracker p{font-size:13px}
+  #hud .rpg-vitals{width:125px;top:112px;left:12px}
+  #hud .rpg-vitals .vital,#hud .vitals-heading{margin:3px 0}
+  #hud .hud-bottom .quick-actions{left:auto;right:0;top:auto;bottom:calc(100dvh - 106px)}
+  #hud .quick-actions button{font-size:0;padding:3px;gap:0}
+  #hud .combat-dock{bottom:7px;width:50vw}
+  #hud .spell-hotbar button{height:44px;width:11vw;padding:5px;grid-template-columns:18px 1fr;gap:2px}
+  #hud .combat-buttons{gap:2px;max-width:none;margin:3px auto 0}
+  #hud .combat-buttons button{padding:4px;font-size:9px}
+  #hud .combat-buttons kbd{display:none}
+  #hud .touch-combat {right:9px;bottom:15px;gap:4px}
+  #hud .touch-combat button,#hud #touch-use,#hud #touch-sprint{width:47px;height:47px;font-size:10px}
+  #hud #touch-use{bottom:75px;right:10px;padding:2px}
+  #hud #touch-sprint{bottom:75px;right:70px;padding:2px}
+  #hud #joystick{bottom:18px;left:16px}
+  #hud #toast{top:17%;max-width:42vw}
+  #hud.boss-fight #boss-bar{top:7px;width:42vw}
+  #hud.boss-fight #boss-bar~#enemy-target{top:97px}
+}

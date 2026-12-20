@@ -1,40 +1,56 @@
 # Mercantile — The Elderwood Road
 
-A first-person **3D medieval fantasy adventure** through a continuous, living valley. Choose a Human, Elf, Wizard or Ogre, explore the roads between Eldermere, Mossbrook, Ironhold and the northern outpost of Frostwatch, trade in furnished houses, gather wild plants, face the creatures beyond the settlements, and challenge the four legends of the wild.
+**7.0.0 · Crowns of the Wild**
 
-**Version 6.1.0 — Hunters & Alchemists.** Inspired by the first-person interaction in `vibe-check-9000`, with an outdoor world, regional economies, a merchant campaign, and character progression.
+Walk the valley as a Human, Elf, Wizard or Ogre. Trade grain for a profit, study with the arcanist in Crownkeep, or follow the road south until you see the glowing mushrooms of Starbloom Vale. Four towns, 32 enterable buildings and seven legendary hunts share one continuous first-person world.
+
+![Eldermere’s west stall and the road to Crownkeep](docs/screenshots/eldermere.jpg)
+
+## Play locally
+
+On macOS with Python 3, double-click **Play Mercantile.command** and keep its Terminal window open while you play. Press **Control+C** in that window to stop the server.
+
+From a terminal, run `npm run dev` or `python3 scripts/serve.py` from the repository root. Open [the game](http://127.0.0.1:4173/) in a WebGL 2 browser and choose **Enter the valley**. Three.js ships with the game. Optional Google Fonts fall back to local fonts when offline.
+
+The server takes an optional port, for example `python3 scripts/serve.py 8000`. To continue a previous journey, use the same browser, hostname and port where you saved it.
+
+## Crowns of the Wild
+
+**Start in Eldermere.** Talk to Rowan at the western market stall to join the guild. Follow the banners north to Crownkeep and meet Maelis in the courtyard to learn spells outside your class. Visit Harvest Hall in Mossbrook, the Iron Crown in Ironhold and the Rimehall in Frostwatch. You can explore the courtyards and ground-floor halls. Towers and battlements form the skyline.
+
+**Press M to plan a journey.** Markets shows two local specialties per town, the current purchase price and the best bid in another town. Prices change as you trade and when markets restock. In Hunts, select a legend to track its direction and distance. Select it again to return to your guild objective. You can also pin hunts from the journal with **J**.
+
+| Recommended level | Route | Legend | Reward |
+| --- | --- | --- | --- |
+| 4 | Head west from Mossbrook into Amberfall Grove | Oren, the Gilded Hart | Briarhorn bow · a full draw splits into three piercing arrows |
+| 6 | Follow the southern road from Eldermere to Starbloom Vale | Lysara, the Moth Queen | Moonloom spindle · seeking bolts slow enemies and ricochet |
+| 12 | Cross the River Wren and follow the southeast road into Sunspire Basin | Khezir, the Sun Scourge | Sunsting glaive · a heavy whirl scatters poisoned needles |
+
+Dodge sideways and watch for Oren’s return charge. Against Lysara, step between the petals and watch for the safe area to switch. When Khezir turns the sun wheel, move again after the first flash. These three hunts are optional. The Hollow King still requires the original three sigils.
+
+![Lysara at the Moon Garden in Starbloom Vale](docs/screenshots/moon-garden.jpg)
 
 ## Publish with Vercel
 
 Import this GitHub repository into Vercel with the repository root as the root directory. The included `vercel.json` builds the static game into `dist/`, serving the game directly at the website’s home page and Captain’s Chart at `/chart/`. No backend or environment variables are required. Saves are stored in each player’s browser.
 
-## Play locally
-
-```bash
-python3 -m http.server 8000 --directory web
-```
-
-Open [localhost:8000](http://localhost:8000) and choose **Enter the valley**. The game requires WebGL 2 and a local HTTP server. Three.js is bundled in the repository; there are no CDN JavaScript dependencies or build requirements for playing. Optional Google Fonts fall back to system fonts when offline.
-
-Alternatively, `npm run dev` serves the game at [localhost:4173](http://localhost:4173).
-
 ## Hunters & Alchemists
 
 - **Hunters' boards.** Every innkeeper posts a daily bounty against the creatures of the nearby wilds. Kills advance one open bounty at a time; claim the coin and experience at the inn that issued it. Up to three bounties can be open at once.
-- **Alchemy.** Elin in Eldermere and Brenna in Frostwatch brew satchel goods into a Mana draught (press **G**), an Ironbark tonic (25% less damage for 90 s) and a Swiftfoot tonic (faster stamina and cheaper dodges for 90 s). Drink tonics from the satchel.
+- **Alchemy.** Elin in Eldermere, Mira in Mossbrook and Brenna in Frostwatch brew satchel goods into a Mana draught (press **G**), an Ironbark tonic (25% less damage for 90 s) and a Swiftfoot tonic (faster stamina and cheaper dodges for 90 s). Drink tonics from the satchel.
 - **Legend echoes.** A fallen legend leaves an echo stone in its lair. Press **E** at the stone to call back a stronger echo once per day for part of the original reward.
 - **Bestiary.** The journal counts every creature and legend slain and reveals weaknesses after the first kill.
 
 ## Legends of the Wild
 
-- **A bigger world.** The valley now spans ±300 m. North of Mossbrook and Ironhold lie the snowbound **Frostfang Highlands**, the outpost of **Frostwatch**, and a walkable frozen tarn where the River Wren rises, reached over a third bridge. To the southwest is the drowned **Mirefen Marsh**, with bog pools that slow you. To the east is the ashen **Cinder Reach**, where lava pools burn. Each region has its own weather, ground colouring, fog and ambient sound.
-- **Waystones.** Eight standing stones attune when you walk up to them. Press **E** at an attuned stone to travel to another one for 12 coin and an hour of travel. You cannot fast travel during a legendary battle.
-- **Four legendary bosses**, each in an arena with a boss bar, three phases, summoned adds and telegraphed attacks that you can dodge or parry. Unblockable attacks are marked in magenta-red.
+- **The valley** spans 600 m in each direction. North of Mossbrook and Ironhold lie the snowbound **Frostfang Highlands**, the outpost of **Frostwatch**, and a walkable frozen tarn where the River Wren rises, reached over a third bridge. To the southwest is the drowned **Mirefen Marsh**, with bog pools that slow you. To the east is the ashen **Cinder Reach**, where lava pools burn. Each region has its own weather, ground colouring, fog and ambient sound.
+- **Waystones.** Eleven standing stones attune when you walk up to them. Press **E** at an attuned stone to travel to another one for 12 coin and an hour of travel. You cannot fast travel during a legendary battle.
+- **Seven legendary bosses** each have three phases, summoned allies and attacks with visible warnings. Magenta-red signals an unblockable attack. The four original hunts remain available.
   - **Hrimfang, Wyrm of the White Pass**, in the Frostfang Highlands: bites, tail sweeps, frost breath, ice spikes, a glacial nova and icicle rain.
   - **Morwen, the Mire Witch**, in Mirefen Marsh: hex bolts, bog pools, a blink step, drowned thralls, thorn lashes and a wailing hex.
   - **Pyrrhus, the Cinder Colossus**, in Cinder Reach: molten slams, magma sweeps, quake stomps, fire waves, falling cinders and eruptions.
-  - **Aurelian, the Hollow King**, at the Old Stones. He stays sealed behind a rift until the other three have fallen, then fights with blade combinations, lunges, rift orbs, an eclipse and falling crowns.
-- **Legendary rewards.** Each legend pays out once. You get a sigil, coin, experience, skill points, a permanent boost to health, mana and power, and a legendary weapon that cannot be bought: **Frostfang**, the **Mirewood thornstaff**, the **Cinderheart maul** or the **Riftblade of the Hollow King**.
+  - **Aurelian, the Hollow King**, at the Old Stones. He stays sealed behind a rift until Hrimfang, Morwen and Pyrrhus have fallen, then fights with blade combinations, lunges, rift orbs, an eclipse and falling crowns.
+- **Legendary rewards.** Each legend pays out once. You get a sigil, coin, experience, skill points, a permanent boost to health, mana and power, and a unique weapon. The original four drop **Frostfang**, the **Mirewood thornstaff**, the **Cinderheart maul** and the **Riftblade of the Hollow King**, respectively.
 - **Melee overhaul.**
   - Tap attack for a three-hit combo that ends in a heavier finisher. Hold attack to charge a heavy blow with a move for each weapon: rising cut, dagger flurry, cleave, concussion, whirl, spear lunge, hammer slam, or a drawn piercing arrow. Frostfang and the Riftblade also launch a crescent wave.
   - Raise your guard just before a parryable blow lands to parry it. A parry staggers the attacker, sends bolts back at their caster and readies a riposte.
@@ -59,20 +75,22 @@ Alternatively, `npm run dev` serves the game at [localhost:4173](http://localhos
 
 ## Characters and equipment
 
+![The Ironbound, Moonwood Ranger, Astral Scholar and Stoneborn](docs/screenshots/heroes.png)
+
 - **Four playable characters** with a rotating 3D preview: Human Ironbound, Elf Moonwood Ranger, Wizard Astral Scholar, and Ogre Stoneborn. Each has distinct health, mana, movement, combat bonuses, starting equipment, and spell access. Change character in a settlement without resetting your trading journey. Skill points raise spells to rank 3, and slain legends grant lasting boons.
-- **Seventeen weapons**: sword, dagger, axe, mace, greatsword, spear, warhammer, longbow, crossbow, chakram, Ember Staff, Frost Staff, and wand, plus four legendary weapons won from bosses. Melee weapons and the longbow have a charged heavy attack. Equip owned weapons anywhere; buy equipment, ammunition and healing draughts from Rowan or Gareth. Weapons have different reach, speed, damage, and resource costs.
-- **Sixteen spells**, all available to the Wizard: fireball, frost, chain lightning, Starfall, healing, ward, blink, roots, nova, summoned wisp, blizzard, haste, Sunlance, Earthshatter, Thunderstorm and Soul siphon. Bind four spells to your hotbar. Mana regenerates; spells have individual cooldowns.
-- **Fifteen wilderness encounters and four legendary bosses**, with eleven enemy types from wolves, goblins and skeletons to frost trolls, mire hexers and cinder brutes. Guard, parry or dodge incoming attacks, earn coins and experience, and progress through twenty levels. Towns are safe areas. Defeated foes return the next day; falling in battle returns you to Eldermere with a limited coin fee.
+- **28 weapons** including seven legendary rewards. Browse gear and ammunition at the equipment shops. Try a three-hit melee combo, charge a heavy blow or fire a seeking bolt. Switch between owned weapons anywhere.
+- **24 spells** ranging from Fireball and Chain lightning to Mirror image, Gravity well and Stoneskin. The Wizard starts with all of them. Bind four to your hotbar and spend skill points to improve them.
+- **21 wilderness encounters and seven legendary bosses** with 14 types of ordinary enemies, including thorn harts, prism moths and dune stingers. Guard, parry or dodge incoming attacks, earn coins and experience, and progress through twenty levels. Towns are safe areas. Defeated ordinary foes return the next day. Falling in battle returns you to Eldermere for a limited coin fee.
 - **Improved presentation**: textured ground, stone and timber, smoother vegetation, wind animation, a procedural cloud and star sky, animated river shading, warm lights, environment lighting, and bloom in High quality. Visible 3D weapons, animated enemies and distinct spell effects bring combat into the world.
 - Existing Elderwood saves gain a character profile on loading, keeping their coins, inventory and merchant progress. The Captain’s Chart save remains separate.
 
 ## The valley
 
 - **Four walkable settlements** with different architecture, merchants, and supply/demand: Eldermere supplies timber and cloth, Mossbrook grows grain and wool, Ironhold forges iron, and Frostwatch sells herbs and mushrooms but pays well for grain. The guild charter still counts the three original market towns.
-- **Sixteen enterable houses** with opening doors, collision, beds, shelves, fireplaces, tables, and in-world shop signs. Innkeepers trade and offer a bed until morning.
-- **Twelve named NPCs** with contextual dialogue, eight medieval goods, finite stock, quantity controls, cost tracking, and satchel upgrades.
+- **32 enterable buildings** with opening doors, collision, beds, shelves, fireplaces, tables, and in-world shop signs. Innkeepers trade and offer a bed until morning.
+- **32 named residents** with contextual dialogue, including eight roaming characters, eight medieval goods, finite stock, quantity controls, cost tracking, and satchel upgrades.
 - **A guild campaign**, repeatable delivery contracts, a persistent journal, settlement discoveries, and a 1,000-coin goal. Continue playing after earning the guild charter.
-- **A living landscape** with a river, three bridges, a frozen tarn, marsh and lava fields, eight waystones, a windmill, wheat fields, an old stone circle, oak and pine woods, grass, flowers, and harvestable herbs, berries, and mushrooms.
+- **A living landscape** with a river, four bridges, a frozen tarn, marsh and lava fields, golden woods, luminous mushrooms, sand dunes, eleven waystones, a windmill, wheat fields, an old stone circle, oak and pine woods, grass, flowers, and harvestable herbs, berries, and mushrooms.
 - **Four ground animal species**: sheep, deer, rabbits, and chickens; plus flying birds and evening fireflies. Deer and rabbits flee when approached. Observe wildlife to record discoveries.
 - **Time of day**, warm evening light, night lighting, changing daily market events, procedural birdsong and footsteps, stamina and sprinting.
 - **Keyboard, mouse, and touch controls**, mouse-drag fallback, adjustable sensitivity, low graphics mode, and reduced camera motion.
@@ -99,12 +117,12 @@ Alternatively, `npm run dev` serves the game at [localhost:4173](http://localhos
 | F | Drink a healing draught |
 | G | Drink a mana draught |
 | I | Satchel |
-| J | Quest and delivery journal |
-| M | Valley map |
+| J | Journal, deliveries, hunts and bestiary |
+| M | Valley map, hunt tracking and market prices |
 | Esc | Pause / close a menu |
 | Touch | Left pad to walk; right side to look; Run, Interact, Attack (hold for heavy), Guard, Dodge and spell buttons |
 
-Choose your character, then start with **Rowan**, at the west market stall in Eldermere. The Wizard starts with all sixteen spells available; open **B** to assign the four you want to use. Rowan’s **Browse weapons & provisions** button opens the equipment shop. The gold marker guides the current objective. Wild plants regrow each day. Menus pause the game clock, and local progress saves after actions and every 20 seconds. Settings and campaign saves are separate from the original sailing game.
+Choose your character, then start with **Rowan**, at the west market stall in Eldermere. Open **B** to choose four spells for the hotbar. Rowan’s **Browse weapons & provisions** button opens the equipment shop. The gold marker guides your current objective. Wild plants regrow each day. Menus pause the game clock, and local progress saves after actions and every 20 seconds. Settings and campaign saves are separate from the original sailing game.
 
 ## Earlier game modes
 
@@ -134,7 +152,7 @@ python3 -m pip install -r requirements.txt
 python3 -m pytest -q
 ```
 
-The Node tests cover transaction invariants, profitable routes, cargo limits, exactly-once harvests and payouts, save migration and validation, door traversal, wall collision, river crossings, road reachability, character geometry, all spell actions, resource costs, progression, safe zones, and projectile collision ordering. Additional tests cover elemental combinations, burn timing, practice targets, enemy windups, spell effect bounds and cleanup. The Legends tests cover hero and journey migration, spell ranks, combos, heavy attacks, parrying, dodging, poise, affinities, boss phases, resets and rewards, the Hollow King's seal, hazard shapes, summons, channelling, the new spells, and the larger world's towns, waystones, bridges, tarn and river. Shader hooks and bundled module imports are checked as source. They construct geometry in Node; **they are not WebGL or interactive browser tests**.
+The Node tests cover transaction invariants, profitable routes, cargo limits, exactly-once harvests and payouts, save migration and validation, door traversal, wall collision, river crossings, road reachability, character geometry, all spell actions, resource costs, progression, safe zones, and projectile collision ordering. Additional tests cover elemental combinations, burn timing, practice targets, enemy windups, spell effect bounds and cleanup. The Legends tests cover hero and journey migration, spell ranks, combos, heavy attacks, parrying, dodging, poise, affinities, boss phases, resets and rewards, the Hollow King's seal, hazard shapes, summons, channelling, the new spells, and the larger world's towns, waystones, bridges, tarn and river. The expansion tests also cover character rigs, patrols, all 32 doorways, hunt tracking, current market quotes, the new boss patterns and legendary weapons. The automated tests run in Node and Python. Use a WebGL 2 browser to check the rendered game.
 
 `npm run build` copies the self-contained game into `dist/`. GitHub Pages continues to serve `web/`; a merge to `main` uses the existing Pages workflow. `web/vendor/` contains pinned Three.js 0.180.0, its postprocessing modules, and the MIT license. The three original material textures in `web/assets/` were generated for this project; their prompts are recorded in `web/assets/texture-prompts.txt`.
 
@@ -146,9 +164,13 @@ The Node tests cover transaction invariants, profitable routes, cargo limits, ex
 | `web/realm/rpg.js` | Characters, weapons, spells, spell ranks, progression and hero save validation |
 | `web/realm/bosses.js` | Legendary bosses: arenas, phases, affinities, attack patterns and hazard geometry |
 | `web/realm/combat.js` | Enemy and boss simulation, melee combos, heavy attacks, parry, dodge, poise, hazards, damage and spell actions |
-| `web/realm/models.js` | Procedural characters, enemies and weapons |
+| `web/realm/settlements.js`, `architecture.js` | Town plans, castle layouts, interiors and patrols |
+| `web/realm/frontiers.js`, `wilds.js`, `ridges.js` | Region coordinates, trails, terrain and scenery |
+| `web/realm/instancing.js` | Batched world geometry and visibility |
+| `web/realm/models.js`, `heroes.js`, `inhabitants.js`, `foes.js`, `wild-models.js` | Procedural characters, townsfolk and enemies |
+| `web/realm/armory.js`, `gauntlets.js` | Weapon details and first-person hands |
 | `web/realm/graphics.js`, `materials.js`, `postprocessing.js` | Textures, sky, river, combat effects and rendering |
-| `web/realm/weather.js` | Bounded snow, ash, ember and marsh particles that follow the camera |
+| `web/realm/weather.js` | Bounded snow, ash, embers, marsh motes, leaves, spores and sand that follow the camera |
 | `web/realm/spell-effects.js`, `combat-feedback.js` | Bounded spell particles, impact geometry, hazard telegraphs, targeting feedback, damage numbers and boss banners |
 | `web/realm/rpg-ui.js` | Character selection, equipment, spellbook ranks, combat HUD and boss bar |
 | `web/realm/controls.js` | Desktop and touch movement / look input |
@@ -161,8 +183,9 @@ The Node tests cover transaction invariants, profitable routes, cargo limits, ex
 | `tests/arcane.test.mjs` | Elemental rules, training, windups, spell geometry and effect lifecycle checks |
 | `tests/legends.test.mjs` | Migration, spell ranks, melee, parry, dodge, poise, bosses, hazards, new spells and world checks |
 | `tests/guild.test.mjs` | Bounties, brewing, tonics, legend echoes, bestiary and 6.0 save migration |
+| `tests/characters.test.mjs`, `tests/frontiers.test.mjs`, `tests/wild-hunts.test.mjs` | Character rigs, navigation, markets, hunts, combat and rewards |
 | `tests/test_*.py` | Legacy engine and API tests |
 
 An optional, feature-detected WebMCP interface exposes the current journey and opens the journal, map or satchel. Browsers without WebMCP support ignore it. Live WebMCP registration has not been verified in a supported browser context.
 
-See [CHANGELOG.md](CHANGELOG.md) for the release history.
+See the [title illustration prompt](docs/elderwood-art.md) and [release history](CHANGELOG.md).

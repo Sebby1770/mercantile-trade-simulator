@@ -41,6 +41,56 @@ export const BOSSES={
    {id:'imps',name:'Kindle the imps',shape:'summon',summon:'imp',count:2,windup:1.2,cooldown:18,phase:1},
    {id:'eruption',name:'Eruption',shape:'pool',at:'arena',count:3,radius:3.2,windup:1.2,duration:8,tick:12,status:{burn:2},cooldown:11,phase:2}
   ]},
+ // These three hunts are side routes. The Old Stones still respond to the original three sigils.
+ amber:{key:'amber',id:'boss-amber',kind:'goldenhart',name:'Oren',title:'the Gilded Hart',region:'Amberfall Grove',sigil:'Sigil of Autumn',x:-221,z:-63,arena:21,level:4,
+  health:1050,poise:245,speed:3.5,turn:2.4,keep:3.3,gap:1.25,size:{r:1.6,y:2.1},xp:335,coin:170,points:2,weapon:'hornbow',color:0xffb654,
+  affinity:{fire:1.35,nature:.4,earth:.7},phases:[.68,.32],
+  lines:['Oren calls his herd. Watch the gaps between the trails!','The boughs crack. Oren turns for a second charge!'],
+  attacks:[
+   {id:'sweep',name:'Antler sweep',shape:'cone',radius:5.5,angle:1.05,windup:.85,damage:19,push:3,parry:true,cooldown:2,max:6},
+   {id:'rush',name:'Autumn rush',shape:'charge',length:14,width:2.8,windup:1.1,damage:24,push:2,cooldown:5,min:5,max:16},
+   {id:'briar',name:'Briar snare',shape:'circle',at:'player',radius:2.5,windup:1.25,damage:12,status:{root:.8},cooldown:5},
+   {id:'herd',name:'Call the herd',shape:'summon',summon:'hart',count:1,windup:1.2,cooldown:16,phase:1},
+   {id:'hunt',name:'The wild hunt',shape:'line',lanes:[-5,0,5],length:22,width:2.6,windup:1.5,damage:25,unblockable:true,cooldown:7,phase:1},
+   {id:'return',name:'Double charge',shape:'sequence',steps:[
+    {shape:'charge',length:11,width:2.6,windup:1.2,damage:21},
+    {shape:'charge',length:15,width:2.6,turn:Math.PI,windup:1.15,damage:23}
+   ],cooldown:8,phase:2,weight:2}
+  ]},
+ bloom:{key:'bloom',id:'boss-bloom',kind:'mothqueen',name:'Lysara',title:'the Moth Queen',region:'Starbloom Vale',sigil:'Sigil of Starlight',x:-55,z:218,arena:22,level:6,
+  health:1275,poise:260,speed:2.7,turn:3,keep:9,gap:1.1,hover:true,size:{r:1.4,y:2.2},xp:430,coin:220,points:2,weapon:'moonloom',color:0xfc9ee5,
+  affinity:{arcane:.35,storm:1.45,shadow:1.25},phases:[.65,.3],
+  lines:['Lysara sheds her scales. Step between the petals!','The queen folds her wings. Stay close, then break away!'],
+  attacks:[
+   {id:'silk',name:'Silken needles',shape:'volley',countByPhase:[3,5,7],spread:.28,speed:13,windup:.8,damage:13,status:{slow:1.25},parry:true,element:'arcane',cooldown:3},
+   {id:'dust',name:'Dream dust',shape:'pool',at:'player',radius:3,windup:1.1,duration:5,tick:8,status:{slow:1.5},cooldown:6},
+   {id:'fold',name:'Fold the sky',shape:'blink',windup:.5,cooldown:5,max:6,weight:3},
+   {id:'swarm',name:'Lunar swarm',shape:'summon',summon:'moth',count:2,windup:1.4,cooldown:18,phase:1},
+   {id:'flower',name:'Sixfold bloom',shape:'circle',at:'player',radius:2.2,petals:6,spread:5.5,windup:1.6,damage:23,unblockable:true,cooldown:7,phase:1,weight:2},
+   {id:'equinox',name:'Wax and wane',shape:'sequence',steps:[
+    {shape:'ring',inner:5.5,radius:16,windup:2,damage:28,unblockable:true},
+    {shape:'circle',radius:6,windup:1.45,damage:24,push:4}
+   ],max:12,cooldown:9,phase:2,weight:2}
+  ]},
+ sun:{key:'sun',id:'boss-sun',kind:'sunslayer',name:'Khezir',title:'the Sun Scourge',region:'Sunspire Basin',sigil:'Sigil of Noon',x:179,z:170,arena:24,level:12,
+  health:2550,poise:530,speed:2.55,turn:1.8,keep:4.3,gap:.9,size:{r:2.2,y:1.55},xp:740,coin:370,points:3,weapon:'sunsting',color:0x5be4da,
+  affinity:{earth:.55,fire:.4,nature:.25,ice:1.45,storm:1.2},phases:[.67,.33],
+  lines:['Khezir splits the sand. Dodge the spreading rays!','The sun wheel turns. Find the gap between each flare!'],
+  attacks:[
+   {id:'crush',name:'Pincer crush',shape:'sequence',steps:[
+    {shape:'cone',radius:6.8,angle:.9,windup:.8,damage:25,parry:true},
+    {shape:'cone',radius:7.5,angle:.7,windup:.65,damage:29,parry:true}
+   ],cooldown:3,max:7},
+   {id:'venom',name:'Venom lance',shape:'line',length:22,width:2.6,windup:1.05,damage:28,status:{poison:4},cooldown:4,max:23},
+   {id:'barb',name:'Scorpion sting',shape:'circle',at:'player',radius:3.2,windup:1.25,damage:40,unblockable:true,cooldown:5},
+   {id:'oasis',name:'False oasis',shape:'pool',at:'arena',count:4,radius:3.5,windup:1.3,duration:8,tick:10,status:{poison:2},cooldown:10,phase:1},
+   {id:'brood',name:'Hatching sands',shape:'summon',summon:'scorpion',count:2,windup:1.2,cooldown:18,phase:1},
+   {id:'rays',name:'Solar fracture',shape:'line',spokes:6,length:19,width:2.3,windup:1.5,damage:34,push:3,cooldown:7,phase:1,weight:2},
+   {id:'wheel',name:'The sun wheel',shape:'sequence',steps:[
+    {shape:'line',spokes:6,length:21,width:2.4,windup:1.7,damage:35,unblockable:true},
+    {shape:'line',spokes:6,turn:0,angleOffset:Math.PI/6,length:21,width:2.4,windup:1.2,damage:35,unblockable:true}
+   ],cooldown:10,phase:2,weight:3}
+  ]},
  hollow:{key:'hollow',id:'boss-hollow',kind:'hollowking',name:'Aurelian',title:'the Hollow King',region:'The Old Stones',sigil:'Crown of the Valley',x:-64,z:-132,arena:21,level:14,requires:['frost','mire','cinder'],
   health:3000,poise:480,speed:2.9,turn:2.6,keep:3.4,gap:.8,size:{r:1.3,y:2.1},xp:900,coin:600,points:3,weapon:'riftblade',color:0xc6a4ff,
   affinity:{radiant:1.6,arcane:.6,shadow:.5},phases:[.66,.33],
