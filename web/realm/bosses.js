@@ -91,6 +91,30 @@ export const BOSSES={
     {shape:'line',spokes:6,turn:0,angleOffset:Math.PI/6,length:21,width:2.4,windup:1.2,damage:35,unblockable:true}
    ],cooldown:10,phase:2,weight:3}
   ]},
+ storm:{key:'storm',id:'boss-storm',kind:'stormdrake',name:'Vaelith',title:'the Tempest Sovereign',region:'Stormbreak Heights',sigil:'Sigil of Thunder',x:184,z:-185,arena:26,level:16,
+  health:3800,poise:620,speed:3.45,turn:2.25,keep:5.4,gap:1.04,patrol:6,size:{r:2.9,y:2.9},xp:1100,coin:700,points:3,weapon:'skyfork',color:0x7cecff,
+  affinity:{storm:.2,earth:1.6,ice:.72},phases:[.7,.33],openers:['maelstrom','tempest'],
+  lines:['Vaelith calls the maelstrom! Run towards her as the eye shrinks.','The storm breaks! Slip between the bolts, then change lanes.'],
+  attacks:[
+   {id:'fang',name:'Thunderbite',shape:'cone',radius:7,angle:.83,windup:.88,damage:34,parry:true,cooldown:3,max:7.5},
+   {id:'gust',name:'Wing buffet',shape:'cone',radius:13,angle:1.24,windup:1.25,damage:24,push:7,cooldown:6,max:12},
+   {id:'swoop',name:'Skyfall dive',shape:'charge',length:22,width:4.4,windup:1.5,damage:46,unblockable:true,flight:.5,cooldown:7,min:7,max:22,weight:2},
+   {id:'fork',name:'Forked lightning',shape:'line',lanes:[-5,0,5],length:28,width:2.5,windup:1.35,damage:32,cooldown:5,max:28},
+   {id:'thunderhead',name:'Rolling thunder',shape:'sequence',steps:[
+    {shape:'circle',at:'player',radius:3,windup:1.3,damage:28},
+    {shape:'circle',at:'player',radius:2.6,windup:1.05,damage:26},
+    {shape:'circle',at:'player',radius:3.6,windup:1.35,damage:37,unblockable:true}
+   ],cooldown:9,phase:1},
+   {id:'maelstrom',name:'Eye of the storm',shape:'sequence',steps:[
+    {shape:'ring',inner:11,radius:26,windup:1.95,damage:36,unblockable:true},
+    {shape:'ring',name:'Closing eye',inner:5.8,radius:26,windup:1.85,damage:44,unblockable:true}
+   ],max:17,cooldown:12,phase:1,weight:2},
+   {id:'tempest',name:'Tempest barrage',shape:'sequence',steps:[
+    {shape:'line',lanes:[-10,-5,0,5,10],turn:Math.PI,length:31,width:2.4,windup:1.75,damage:40,unblockable:true},
+    {shape:'line',lanes:[-12.5,-7.5,-2.5,2.5,7.5,12.5],name:'Change lanes',turn:0,length:31,width:2.4,windup:1.3,damage:40,unblockable:true},
+    {shape:'line',lanes:[-10,-5,0,5,10],name:'Final discharge',turn:0,length:31,width:2.4,windup:1.2,damage:43,unblockable:true}
+   ],max:30,cooldown:13,phase:2,weight:3}
+  ]},
  hollow:{key:'hollow',id:'boss-hollow',kind:'hollowking',name:'Aurelian',title:'the Hollow King',region:'The Old Stones',sigil:'Crown of the Valley',x:-64,z:-132,arena:21,level:14,requires:['frost','mire','cinder'],
   health:3000,poise:480,speed:2.9,turn:2.6,keep:3.4,gap:.8,size:{r:1.3,y:2.1},xp:900,coin:600,points:3,weapon:'riftblade',color:0xc6a4ff,
   affinity:{radiant:1.6,arcane:.6,shadow:.5},phases:[.66,.33],

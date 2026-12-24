@@ -37,11 +37,11 @@ float realmNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
 // blends toward snow, marsh and ash from the `biome` (frost, mire, ash) attribute.
 export function terrainMaterial(texture,scale=.28,{rock,rockNormal,groundNormal}={}){if(!texture)return new T.MeshStandardMaterial({vertexColors:true,roughness:1});const tex=proceduralTextures();rock??=tex.rock;rockNormal??=tex.rockNormal;groundNormal??=tex.groundNormal;
  const m=new T.MeshStandardMaterial({color:0xcad6aa,map:texture,roughness:.92});m.onBeforeCompile=shader=>{Object.assign(shader.uniforms,{realmTileScale:{value:scale},realmRock:{value:rock},realmRockN:{value:rockNormal},realmGroundN:{value:groundNormal}});
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 biome;\nattribute vec3 frontier;\nvarying vec3 vFrontier;\nvarying vec3 vRealmBiome;\nvarying vec3 vRealmPosition;\nvarying vec3 vRealmNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFrontier=frontier;vRealmBiome=biome;vRealmNormal=normalize(mat3(modelMatrix)*objectNormal);').replace('#include <project_vertex>',WORLD_VERT);
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 biome;\nattribute vec4 frontier;\nvarying vec4 vFrontier;\nvarying vec3 vRealmBiome;\nvarying vec3 vRealmPosition;\nvarying vec3 vRealmNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFrontier=frontier;vRealmBiome=biome;vRealmNormal=normalize(mat3(modelMatrix)*objectNormal);').replace('#include <project_vertex>',WORLD_VERT);
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 ${TRI_PARS}
 ${NOISE}
-varying vec3 vFrontier;varying vec3 vRealmBiome;varying vec3 vRealmNormal;uniform sampler2D realmRock;uniform sampler2D realmRockN;uniform sampler2D realmGroundN;
+varying vec4 vFrontier;varying vec3 vRealmBiome;varying vec3 vRealmNormal;uniform sampler2D realmRock;uniform sampler2D realmRockN;uniform sampler2D realmGroundN;
 float realmRockMix(vec3 n,vec2 p){return smoothstep(.84,.66,n.y+(realmNoise(p*.21)-.5)*.12);}`).replace('#include <map_fragment>',`vec3 rp=vRealmPosition,rwn=normalize(vRealmNormal);
 vec4 rg=mix(texture2D(map,rp.xz*realmTileScale),texture2D(map,rp.xz*realmTileScale*.29+vec2(.37,.11)),.42);
 float rmac=realmNoise(rp.xz*.012)*.6+realmNoise(rp.xz*.047)*.4,rrk=realmRockMix(rwn,rp.xz);
@@ -59,6 +59,8 @@ vec3 sand=mix(vec3(.56,.29,.12),vec3(.98,.7,.35),.24+rmac*.46+wave*.045+realmNoi
 diffuseColor.rgb=mix(diffuseColor.rgb,amberCover,vFrontier.x);
 diffuseColor.rgb=mix(diffuseColor.rgb,bloomCover,vFrontier.y);
 diffuseColor.rgb=mix(diffuseColor.rgb,sand,vFrontier.z);
+vec3 slate=mix(vec3(.041,.066,.099),vec3(.19,.34,.39),rmac);
+diffuseColor.rgb=mix(diffuseColor.rgb,slate*(.44+1.7*rrock.rgb)+vec3(.04,.047,.11)*litter,vFrontier.w);
 #include <alphamap_fragment>`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float rfade=1.-smoothstep(25.,90.,length(vViewPosition));vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);
 vec3 gn=texture2D(realmGroundN,rp.xz*.5).xyz*2.-1.;vec3 wg=normalize(vec3(wn.x+gn.x*.55*rfade,wn.y,wn.z+gn.y*.55*rfade));

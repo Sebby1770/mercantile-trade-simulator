@@ -74,6 +74,54 @@ export function buildWilds(scene,{random:rand,heightAt,obstacle,forest,clear}){
         if(clear(x,z,r)){fn(x,heightAt(x,z),z,placed);placed++;}
       }
     }
+    if(id==='storm'){
+      // Brass conductors and floating fragments frame the open arena.
+      const cyan=0x68e3ff,gold=0xffc780,dark=0x223559,iron=0x5e6986;
+      for(let i=0;i<12;i++){
+        const a=TAU*i/12+.24,x=region.x+32*Math.sin(a),z=region.z+32*Math.cos(a),y=heightAt(x,z);
+        if(!clear(x,z,1.3))continue;
+        const h=i%3===0?18:7+rand()*5;
+        plant(flat,stone,dark,x,y+.48,z,2.25,.95,2.25,a);
+        plant(trunk,stone,iron,x,y+h/2,z,1.7,h,1.7,a);
+        for(const v of [1,h-.9,h]){
+          plant(flat,stone,dark,x,y+v,z,1.78,.6,1.78,a);
+          plant(flat,light,v===1?gold:cyan,x,y+v+.31,z,1.68,.09,1.68,a);
+        }
+        for(let j=0;j<4;j++){
+          const t=a+j*TAU/4;
+          plant(block,light,cyan,x-1.54*Math.sin(t),y+h*.5,z-1.54*Math.cos(t),.14,h*.63,.14,t);
+        }
+        plant(point,light,cyan,x,y+h+2.2,z,.75,1.95,.75,a);
+        plant(ring,stone,gold,x,y+h+2.2,z,2.5,2.5,2.5,a);
+        obstacle(x,z,3.1,3.1);
+      }
+      for(let i=0;i<128;i++){
+        const a=i*TAU/128,r=25.6,x=region.x+r*Math.sin(a),z=region.z+r*Math.cos(a);
+        plant(block,i%4?stone:light,i%4?iron:cyan,x,9.04,z,1.18,.055,i%4?.33:1.5,a);
+      }
+      scatter(47,2.6,(x,y,z)=>{
+        const h=3+rand()*14;
+        for(let j=-2;j<=2;j++){
+          const d=h*(1-.21*Math.abs(j));
+          plant(trunk,stone,j%2?dark:iron,x+j,y+d*.47-1,z+j*.4,1.3,d,1.28,.3,-.15);
+        }
+        plant(point,light,cyan,x+.9,y+h-.5,z,.39,1.6,.4,.3,-.15);
+        obstacle(x,z,3.6,2.5);
+      });
+      scatter(170,.25,(x,y,z,i)=>{
+        const h=.24+rand()*.66;
+        plant(rock,stone,dark,x,y+.13,z,h,.33,h);
+        if(i%4===0)for(let j=-1;j<=1;j++)plant(point,light,cyan,x+j*.32,y+.53,z,.15,.42+h*.65,.18,i,j*.48);
+      });
+      for(let i=0;i<26;i++){
+        const a=TAU*i/26,d=38+rand()*28,x=region.x+d*Math.sin(a),z=region.z+d*Math.cos(a),y=21+rand()*22,s=1.6+rand()*4.2;
+        plant(rock,stone,iron,x,y,z,s,s*.4,s,a);
+        plant(point,stone,dark,x,y-s*.89,z,s*.96,s*1.56,s*.92,a);
+        plant(flat,light,cyan,x,y+.12,z,s*1.02,.14,s*1.02,a);
+        for(let j=1;j<6;j++)plant(rock,stone,iron,x+j*.45,y-j*s*.52,z+j*.24,s*.13,s*.21,s*.13,j);
+      }
+      return {region,group:finish()};
+    }
     function tree(x,y,z,s){
       const type=bloom?'willow':rand()<.73?'birch':'oak', t=forest.types[type], a=rand()*TAU;
       plant(t.trunk,t.trunkMaterial,0xffffff,x,y,z,s,s,s,a);

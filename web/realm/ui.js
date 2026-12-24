@@ -1,3 +1,5 @@
+import {tradeDesk} from './trade-desk.js';
+import {guildPanel,freightTracker,freightMap} from './guild-ui.js';
 import {settlementPlans} from './settlements.js';
 import {createRPGPanels,SIGIL_GLYPHS,ELEMENTS} from './rpg-ui.js';
 import {ENCOUNTERS,TRAINING} from './combat.js';
@@ -42,8 +44,9 @@ const greetings={
  brenna:'Frostbloom, snowcap moss, a pinch of rimeleaf. Up here the herbs grow slow and strong. Mind the wyrm’s breath: no tea of mine thaws that.',
  sigrun:'Shake the snow off, traveller. There’s mulled wine by the fire and a warm bed above the Antler.'
 };
-const LAIRS={amber:'The Antler Court',bloom:'The Moon Garden',sun:'The Solar Court',frost:'The White Pass',mire:'The Witch’s Circle',cinder:'The Caldera',hollow:'The Old Stones'};
+const LAIRS={storm:'The Thunder Crown',amber:'The Antler Court',bloom:'The Moon Garden',sun:'The Solar Court',frost:'The White Pass',mire:'The Witch’s Circle',cinder:'The Caldera',hollow:'The Old Stones'};
 const HINTS={
+ storm:'Take the northeast trail beyond Ironhold. Cast Earthshatter as Vaelith prepares to dive. Slip between the lightning lanes and run into the eye of the storm before the second thunderclap.',
  amber:'Follow the road west from Mossbrook. Fire scatters the herd. Dodge sideways when Oren lowers his antlers and watch for the return charge.',
  bloom:'Take the road south from Eldermere. Use lightning against Lysara. Step between the petals, then rush in when the outer ring lights up.',
  sun:'Cross the Wren and follow the southeast road. Ice pierces Khezir’s shell. Move again after the first sun wheel as the rays turn.',
@@ -52,7 +55,7 @@ const HINTS={
  cinder:'Take the eastern road through the Cinder gate. The Colossus drinks fire, but ice cracks its molten hide. Keep off the lava and dodge the quake stomp.',
  hollow:'Radiant light burns the Hollow King. Parry the last blow of his three-strike edge and punish him while he reels.'
 };
-const REGION_LABELS={frost:[-132,-222],mire:[-182,205],cinder:[211,31],amber:[-208,-136],bloom:[-60,271],sun:[165,235]};
+const REGION_LABELS={storm:[185,-244],frost:[-132,-222],mire:[-182,205],cinder:[211,31],amber:[-208,-136],bloom:[-60,271],sun:[165,235]};
 const byLevel=BOSS_KEYS.slice().sort((a,b)=>BOSSES[a].level-BOSSES[b].level);
 const townPlots=TOWNS.flatMap(settlementPlans);
 function huntList(s){
@@ -95,7 +98,7 @@ const BIOME_KEY={frost:'frost',mire:'mire',cinder:'ash'};
 let layer=null;
 function terrainLayer(){if(layer!==null)return layer;layer=false;try{const n=300,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d'),img=ctx.createImageData(n,n),d=img.data;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-300+(i+.5)*2,z=-300+(j+.5)*2,b=biomeAt?biomeAt(x,z):null;let r=38,g=61,bl=48;const mix=(w,c)=>{if(!(w>0))return;w=Math.min(1,w);r+=(c[0]-r)*w;g+=(c[1]-g)*w;bl+=(c[2]-bl)*w;};
-  if(b){mix(b.amber,[120,76,33]);mix(b.bloom,[77,56,102]);mix(b.sun,[146,95,54]);mix(b.frost*.9,[109,131,141]);mix(b.mire*.85,[54,66,41]);mix(b.ash*.9,[60,49,44]);}mix(Math.max(Math.hypot(x,z)-262,Math.max(Math.abs(x),Math.abs(z))-280,0)/22,[22,32,28]);
+  if(b){mix(b.amber,[120,76,33]);mix(b.bloom,[77,56,102]);mix(b.sun,[146,95,54]);mix(b.storm,[51,83,112]);mix(b.frost*.9,[109,131,141]);mix(b.mire*.85,[54,66,41]);mix(b.ash*.9,[60,49,44]);}mix(Math.max(Math.hypot(x,z)-262,Math.max(Math.abs(x),Math.abs(z))-280,0)/22,[22,32,28]);
   const k=(j*n+i)*4;d[k]=r;d[k+1]=g;d[k+2]=bl;d[k+3]=255;}
  ctx.putImageData(img,0,0);const p=v=>(v+300)/2;
  for(const q of POOLS){if(!Number.isFinite(q?.x)||!Number.isFinite(q?.z))continue;ctx.fillStyle=q.kind==='lava'?'#d9652b':'#1d2a21';ctx.beginPath();ctx.arc(p(q.x),p(q.z),Math.max(1,(q.r||3)/2),0,Math.PI*2);ctx.fill();}
@@ -132,6 +135,7 @@ export function drawMap(canvas,state,mini=false,markets=false){const ctx=canvas.
   if(!mini){label(dead?'✓':sealed?'◌':SIGIL_GLYPHS[k]||'✦',x,y+5,'bold 13px Georgia','#10181a');label(b.name,x,y-20,'bold 20px Georgia',dead?'#aab2ab':'#f6e7c8');const spent=state.hero?.echoes?.[k]===state.day;
    // A fallen legend's echo stone: bright while its echo can be fought today, dim once bested.
    const st=dead&&echoStone(k);if(st){const ex=px(st.x),ey=Math.max(pz(st.z),y+17);ctx.save();ctx.shadowColor=hex(b.color);ctx.shadowBlur=spent?0:9;ctx.fillStyle=spent?'#5b6461':'#e9ddff';ctx.strokeStyle=hex(b.color);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ex,ey-6);ctx.lineTo(ex+4,ey);ctx.lineTo(ex,ey+6);ctx.lineTo(ex-4,ey);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}}
+ freightMap(ctx,state,px,pz,mini);
  ctx.shadowBlur=0;ctx.translate(px(state.position.x),pz(state.position.z));ctx.rotate(-state.position.yaw);ctx.fillStyle='#fff1b9';ctx.strokeStyle='#253827';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,5);ctx.lineTo(0,3);ctx.lineTo(5,5);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
 }
 // Location naming: rooms, towns, lairs, waystones, then the biome region, then the open road.
@@ -145,23 +149,21 @@ export function placeName(s,room){const p=s.position,slain=s.hero?.bosses||[];if
  if(biomeAt){const b=biomeAt(p.x,p.z)||{};let best=null,bw=.45;for(const r of REGIONS){const v=b[BIOME_KEY[r.id]||r.id];if(v>bw){bw=v;best=r;}}if(best)return[best.name,best.tag];}
  return['Elderwood',p.z<-150?'THE NORTHERN ROAD':'THE OPEN ROAD'];}
 // Townsfolk who do not trade still have something to say; lines rotate by day so return visits feel alive.
-const BARKS={guard:['Keep your blade sheathed inside the walls, traveller.','Wolves on the Briarwood road again. Mind yourself out there.','The captain pays well for proof of a cleared camp. Ask at the inn’s board.','Quiet night. I prefer them quiet.'],villager:['Fresh bread at dawn, if you’re up before the baker’s cat.','They say the old stones hum when the moon is full.','My cousin trades wool in Mossbrook. Cheaper than here, mind.','Have you seen the castle banners? Finest in the valley.','The herbalist can brew you something for the road, you know.'],steward:['The castle stands open to honest folk. Lord Elder is away; I keep the keys and the ledgers.','Seven legends trouble this valley. Each sigil you win makes the realm a little safer.','Maelis studies in the courtyard. She will teach any willing mind, for a price.'],captain:['My guards hold the walls. The wilds beyond are yours to tame.','Clear the camps along the roads and the innkeepers will pay you.','Fight with your guard up. Raise it just before the blow lands and you will turn it aside.']};
+const BARKS={guard:['Keep your blade sheathed inside the walls, traveller.','Wolves on the Briarwood road again. Mind yourself out there.','The captain pays well for proof of a cleared camp. Ask at the inn’s board.','Quiet night. I prefer them quiet.'],villager:['Fresh bread at dawn, if you’re up before the baker’s cat.','They say the old stones hum when the moon is full.','My cousin trades wool in Mossbrook. Cheaper than here, mind.','Have you seen the castle banners? Finest in the valley.','The herbalist can brew you something for the road, you know.'],steward:['The castle stands open to honest folk. Lord Elder is away; I keep the keys and the ledgers.','Eight legends trouble this valley. Each sigil you win makes the realm a little safer.','Maelis studies in the courtyard. She will teach any willing mind, for a price.'],captain:['My guards hold the walls. The wilds beyond are yours to tame.','Clear the camps along the roads and the innkeepers will pay you.','Fight with your guard up. Raise it just before the blow lands and you will turn it aside.']};
 const bark=(m,day)=>{const lines=BARKS[m.role];if(!lines)return null;let h=day;for(const c of m.id)h=(h*31+c.charCodeAt(0))>>>0;return lines[h%lines.length];};
-export function createUI(api){let active=null,merchant=null,quantity=1,toastTimer,markets=false;const dialog=$('#panel'),rpgPanels=createRPGPanels();
+export function createUI(api){let active=null,merchant=null,quantity=1,toastTimer,markets=false,guildTab='ship',confirmReturn=false;const dialog=$('#panel'),rpgPanels=createRPGPanels();
  const ui={
   get active(){return active;},
   toast(message){if(dialog.open){$('#panel-feedback').textContent=message;$('#panel-feedback').hidden=false;}$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),4200);},
-  open(name,npc=null){api.pause();$('#panel-feedback').hidden=true;active=name;merchant=npc;ui.render();if(!dialog.open)dialog.showModal();$('#close-panel').focus();},
+  open(name,npc=null){api.pause();$('#panel-feedback').hidden=true;active=name;merchant=npc;guildTab='ship';confirmReturn=false;dialog.scrollTop=0;ui.render();if(!dialog.open)dialog.showModal();$('#close-panel').focus();},
   close(shouldResume=true){if(!active)return;rpgPanels.cleanup();dialog.close();active=null;merchant=null;if(shouldResume&&api.started())api.resume();},
   render(){rpgPanels.cleanup();const s=api.state(),settings=api.settings;let title='',kicker='THE ELDERWOOD ROAD',html='';const rpg=rpgPanels.render(active,s,merchant),slain=Array.isArray(s.hero.bosses)?s.hero.bosses:[];
-   if(rpg){({title,kicker,html}=rpg);}else if(active==='trade'){
+   if(active==='guild'){({title,kicker,html}=guildPanel(s,guildTab,confirmReturn));}else if(rpg){({title,kicker,html}=rpg);}else if(active==='trade'){
     title=merchant.name;kicker=merchant.role.toUpperCase()+' · '+townName(merchant.town);
     const trader=Object.hasOwn(OFFERS,merchant.role);html=`<p class="dialogue">“${greetings[merchant.id]||bark(merchant,s.day)||'A warm hearth, a bowl of something good, and a bed for the night. That’s all a traveller really needs.'}”</p>`;
     if(merchant.role==='arcanist'){const tomes=Object.keys(SPELLS).filter(id=>!knowsSpell(s.hero,id));html+=`<h3>Tomes of the arcane</h3><p class="merchant-note">Study any art beyond your calling. A learned spell is yours for good and can be bound in the spellbook (B). <b class="trade-balance">◈ ${s.coins.toLocaleString()}</b></p>`;html+=tomes.length?'<div class="spell-grid">'+tomes.map(id=>{const p=SPELLS[id],price=tomePrice(id);return`<article class="spell-card" style="--spell-color:#${p.color.toString(16).padStart(6,'0')}"><div class="spell-title"><span class="spell-glyph">${p.glyph}</span><div><small>${p.school.toUpperCase()}</small><h3>${p.name}</h3></div></div><p>${p.description}</p><div class="dialogue-actions">${button('tome','Learn · '+price+' ◈',s.coins<price,`data-id="${id}"`)}</div></article>`;}).join('')+'</div>':'<p class="merchant-note">You already know every art Maelis can teach.</p>';}
     const q=QUESTS[s.quest];if(q.npc===merchant.id){html+=`<div class="journal-entry"><h3>${q.title}</h3><p>${q.text}</p><div class="dialogue-actions">${button('quest',s.quest===0?'How do I join the traders’ guild?':`Deliver ${q.qty} ${goodName(q.good)} · +${q.reward} coin`,s.quest>0&&s.inventory[q.good]<q.qty)}</div></div>`;}
-    if(trader){html+=`<div class="trade-head"><span><b class="trade-balance">◈ ${s.coins.toLocaleString()}</b> coin · ${cargoUsed(s)}/${s.capacity} carried</span><label>Quantity <select id="trade-qty" aria-label="Trade quantity">${[1,5,10].map(n=>`<option value="${n}" ${quantity===n?'selected':''}>${n}</option>`).join('')}</select></label></div><div class="trade-row trade-labels"><span>GOODS</span><span>STOCK</span><span>OWNED</span><span>BUY ${quantity}</span><span>SELL ${quantity}</span></div>`;
-    const offers=OFFERS[merchant.role]||[];const items=[...new Set([...offers,...Object.keys(GOODS).filter(g=>s.inventory[g]>0)])];
-    for(const g of items){const buy=quote(s,merchant.town,g,'buy')*quantity,sell=quote(s,merchant.town,g,'sell')*quantity,stock=s.stock[merchant.town]?.[g]??0;html+=`<div class="trade-row"><span class="good-name"><i class="good-mark">${GOODS[g].mark}</i>${GOODS[g].name}</span><small>${offers.includes(g)?stock:'—'}</small><span>${s.inventory[g]}</span>${button('buy',buy+' ◈',!offers.includes(g)||s.coins<buy||stock<quantity||cargoUsed(s)+quantity>s.capacity,`data-good="${g}"`)}${button('sell',sell+' ◈',s.inventory[g]<quantity,`data-good="${g}"`)}</div>`;}
+    if(trader){html+=tradeDesk(s,merchant,quantity);
     html+=`<p class="merchant-note">Prices shown are totals for ${quantity}. Stock, village demand, and the day’s events affect prices.</p>`;}
     if(merchant.role==='innkeeper')html+=`<div class="dialogue-actions">${button('rest','A bed until morning · 8 coin',s.coins<8)}</div><p class="merchant-note">A new day restores wild plants and brings fresh goods to the markets.</p>`;
     if(merchant.role==='innkeeper'){const bo=bountyOffer(s,merchant.town),bs=Array.isArray(s.bounties)?s.bounties:[],mine=bs.filter(b=>!b.complete&&b.town===merchant.town),town=TOWNS.find(t=>t.id===merchant.town);
@@ -203,7 +205,7 @@ export function createUI(api){let active=null,merchant=null,quantity=1,toastTime
    }else if(active==='map'){
     title='Elderwood & the wilds';kicker=`${s.regions.length}/${REGIONS.length} REGIONS CHARTED   ·   ${s.waystones.length}/${WAYSTONES.length} WAYSTONES ATTUNED`;
     html=`<div class="atlas"><div class="atlas-sheet">
-      <canvas id="large-map" class="map-canvas" width="900" height="840" aria-label="World map. Amberfall Grove west, Starbloom Vale south, Sunspire Basin southeast, Mirefen Marsh southwest, Cinder Reach east, Frostfang Highlands north"></canvas>
+      <canvas id="large-map" class="map-canvas" width="900" height="840" aria-label="World map. Amberfall Grove west, Starbloom Vale south, Sunspire Basin southeast, Mirefen Marsh southwest, Cinder Reach east, Frostfang Highlands north, Stormbreak Heights northeast"></canvas>
       <div class="map-legend"><span>▲ You</span><span>● Town</span><span class="lg-way">◆ Waystone</span><span class="lg-red">▲ Hostile camp</span><span class="lg-blue">● Practice</span><span class="lg-lava">● Lava</span></div>
      </div><section class="hunt-list">
       <div class="atlas-tabs"><button data-action="atlas-hunts" aria-pressed="${!markets}">Hunts</button><button data-action="atlas-markets" aria-pressed="${markets}">Markets</button></div>
@@ -212,29 +214,44 @@ export function createUI(api){let active=null,merchant=null,quantity=1,toastTime
        <p>Walk up to a waystone to attune it. Press E to travel for ${TRAVEL_COST} coin.</p>`}
      </section></div>`;
    }else if(active==='travel'){
-    const here=api.waystoneHere?.()??null,fight=!!api.bossActive?.(),poor=s.coins<TRAVEL_COST,p=s.position,owned=Array.isArray(s.waystones)?s.waystones:[];
+    const here=api.waystoneHere?.()??null,fight=!!api.bossActive?.(),freight=!!s.guild.run,poor=s.coins<TRAVEL_COST,p=s.position,owned=Array.isArray(s.waystones)?s.waystones:[];
     title='The waystones';kicker='RUNESTONES OF THE OLD ROADS';
     html=`<p class="merchant-note">Lay a hand on the rune and step through to any attuned stone. Each journey costs ${TRAVEL_COST} coin and an hour on the road. <b class="trade-balance">◈ ${s.coins.toLocaleString()} coin</b> · ${owned.length}/${WAYSTONES.length||owned.length} attuned</p>`;
-    if(fight)html+='<p class="travel-warning">The stones fall silent while a legend hunts you. Win the fight, or flee its lair.</p>';else if(poor)html+=`<p class="travel-warning">You need ${TRAVEL_COST} coin to travel.</p>`;
+    if(freight)html+='<p class="travel-warning">Sealed freight must travel by road. Finish your delivery or return the cargo from Caravan.</p>';else if(fight)html+='<p class="travel-warning">The stones fall silent while a legend hunts you. Win the fight, or flee its lair.</p>';else if(poor)html+=`<p class="travel-warning">You need ${TRAVEL_COST} coin to travel.</p>`;
     html+='<div class="waystone-list">'+WAYSTONES.map(st=>{const on=owned.includes(st.id),at=here===st.id,d=Math.round(Math.hypot(st.x-p.x,st.z-p.z)),[,tag]=placeName({...s,position:{x:st.x,z:st.z}},null);
-     return`<div class="waystone-row ${at?'here':on?'':'dormant'}"><span class="waystone-rune" aria-hidden="true">ᛟ</span><div><strong>${st.name}</strong><small>${on?(at?'You stand here':d+' m away')+' · '+tag.toLowerCase():'Not yet attuned · walk up to the stone to wake it'}</small></div>${on?button('travel',at?'You are here':`Travel · ${TRAVEL_COST} ◈`,at||poor||fight,`data-id="${st.id}"`):''}</div>`;}).join('')+'</div>';
+     return`<div class="waystone-row ${at?'here':on?'':'dormant'}"><span class="waystone-rune" aria-hidden="true">ᛟ</span><div><strong>${st.name}</strong><small>${on?(at?'You stand here':d+' m away')+' · '+tag.toLowerCase():'Not yet attuned · walk up to the stone to wake it'}</small></div>${on?button('travel',at?'You are here':`Travel · ${TRAVEL_COST} ◈`,at||poor||fight||freight,`data-id="${st.id}"`):''}</div>`;}).join('')+'</div>';
     if(!WAYSTONES.length)html+='<p class="merchant-note">No waystones stand in this valley.</p>';
    }else if(active==='reset'){
     title='Begin a new tale?';html='<p class="dialogue">Your current journey will be replaced.</p><p class="merchant-note">Your Captain’s Chart saves are separate.</p><div class="dialogue-actions">'+button('confirm-reset','Begin again')+button('cancel-reset','Keep my journey')+'</div>';
    }else{
     title=api.started()?'Rest a moment':'Settings';
-    html=`<div class="setting"><label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min="0.3" max="2" step="0.1" value="${settings.sensitivity}"></div><div class="setting"><label for="sound">Valley sounds<small>Birdsong, wind and fen, footsteps, spells, impacts, battle drums and trading chimes</small></label><input id="sound" type="checkbox" ${settings.sound?'checked':''}></div><div class="setting"><label for="motion">Gentle camera<small>Disable head bob, all camera shake and scenic camera motion</small></label><input id="motion" type="checkbox" ${settings.reducedMotion?'checked':''}></div><div class="setting"><label for="shake">Screen shake<small>Jolt the camera on heavy blows, stomps and impacts</small></label><input id="shake" type="checkbox" ${settings.shake!==false?'checked':''}></div><div class="setting"><label for="invert">Invert vertical look</label><input id="invert" type="checkbox" ${settings.invert?'checked':''}></div><div class="setting"><label for="quality">Graphics quality</label><select id="quality"><option value="ultra" ${settings.quality==='ultra'?'selected':''}>Ultra · ambient occlusion</option><option value="high" ${settings.quality==='high'?'selected':''}>High</option><option value="low" ${settings.quality==='low'?'selected':''}>Low</option></select></div><p class="merchant-note">WASD / arrows: walk · Shift: run · Mouse: look · E: interact / use a waystone<br>I: satchel · J: journal · M: map · Esc: pause<br>Left click / Space: attack, keep swinging for a combo · Hold attack: heavy blow<br>R / right mouse: guard · Guard just before a hit: parry · V / Ctrl: dodge roll · F: healing draught · G: mana draught<br>1–4: spells (hold Sunlance to channel) · Z: select / aim · Q: cast selected · B: spellbook · C: character · Tab: equipment<br>If mouse capture is unavailable, hold and drag the view to look around. Touch: left pad to walk, right side to look; hold Attack for a heavy blow.</p>`;
-    if(api.started())html+=`<div class="dialogue-actions">${button('resume','Continue journey')}${button('save','Save journey')}${button('title','Return to title')}</div><p class="merchant-note">Your journey saves automatically on this browser. Time stops while menus are open.</p>`;
+    html=`<div class="setting"><label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min="0.3" max="2" step="0.1" value="${settings.sensitivity}"></div><div class="setting"><label for="sound">Valley sounds<small>Birdsong, wind and fen, footsteps, spells, impacts, battle drums and trading chimes</small></label><input id="sound" type="checkbox" ${settings.sound?'checked':''}></div><div class="setting"><label for="music">Music<small>Travel melodies and boss themes</small></label><input id="music" type="checkbox" ${settings.music!==false?'checked':''}></div><div class="setting"><label for="motion">Gentle camera<small>Disable head bob, all camera shake and scenic camera motion</small></label><input id="motion" type="checkbox" ${settings.reducedMotion?'checked':''}></div><div class="setting"><label for="shake">Screen shake<small>Jolt the camera on heavy blows, stomps and impacts</small></label><input id="shake" type="checkbox" ${settings.shake!==false?'checked':''}></div><div class="setting"><label for="invert">Invert vertical look</label><input id="invert" type="checkbox" ${settings.invert?'checked':''}></div><div class="setting"><label for="quality">Graphics quality</label><select id="quality"><option value="ultra" ${settings.quality==='ultra'?'selected':''}>Ultra · ambient occlusion</option><option value="high" ${settings.quality==='high'?'selected':''}>High</option><option value="low" ${settings.quality==='low'?'selected':''}>Low</option></select></div><p class="merchant-note">WASD / arrows: walk · Shift: run · H: ride · T: caravan · Mouse: look · E: interact / use a waystone<br>I: satchel · J: journal · M: map · Esc: pause<br>Left click / Space: attack, keep swinging for a combo · Hold attack: heavy blow<br>R / right mouse: guard · Guard just before a hit: parry · V / Ctrl: dodge roll · F: healing draught · G: mana draught<br>1–4: spells (hold Sunlance to channel) · Z: select / aim · Q: cast selected · B: spellbook · C: character · Tab: equipment<br>If mouse capture is unavailable, hold and drag the view to look around. Touch: left pad to walk, right side to look; hold Attack for a heavy blow.</p>`;
+    if(api.started())html+=`<div class="dialogue-actions">${button('resume','Continue journey')}${button('photo','Photo mode · P')}${button('save','Save journey')}${button('title','Return to title')}</div><p class="merchant-note">Your journey saves automatically on this browser. Time stops while menus are open.</p>`;
    }
    dialog.dataset.view=active;$('#panel-title').textContent=title;$('#panel-kicker').textContent=kicker;$('#panel-body').innerHTML=html;if(active==='map')drawMap($('#large-map'),s,false,markets);if(rpg)rpgPanels.afterRender(active,s);
+   if(active==='guild'&&guildTab==='stable')import('./stables.js').then(m=>m.renderStable());
   },
   update(){const s=api.state(),pos=s.position,slain=s.hero?.bosses?.length||0;$('#coins').textContent=s.coins.toLocaleString();$('#day').textContent='Day '+s.day;$('#time').textContent=`${String(Math.floor(s.time/60)).padStart(2,'0')}:${String(Math.floor(s.time%60)).padStart(2,'0')}`;$('#pack').textContent=`Satchel ${cargoUsed(s)} / ${s.capacity}`;$('#world-event').textContent=currentEvent(s).text;const [place,tag]=placeName(s,api.room());$('#location').textContent=place;$('#region').textContent=tag;let degrees=(((-pos.yaw*180/Math.PI)%360)+360)%360;$('#bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8];const q=QUESTS[s.quest];$('#objective').textContent=q.title;$('#objective-detail').textContent=s.quest===0?'Speak to Rowan at the west stall.':s.quest===1?`${s.inventory.herbs}/3 herbs · bring them to Elin`:s.quest===2?`${s.inventory.grain}/6 grain · deliver to Agnes`:s.quest===3?`${s.inventory.iron}/4 iron · deliver to Rowan`:s.quest===4?`${s.coins}/1,000 coin · ${MARKET_TOWNS.filter(t=>s.visits.includes(t)).length}/${MARKET_TOWNS.length} market towns`:slain<BOSS_KEYS.length?`Guild charter earned · legends slain ${slain}/${BOSS_KEYS.length}`:'Guild charter earned · every legend has fallen.';$('#tracker-title').textContent=s.hunt?'TRACKED HUNT  ·  M TO CHANGE':'TRADERS’ GUILD';
  if(s.hunt){const [name,detail]=huntInfo(s);$('#objective').textContent=name;$('#objective-detail').textContent=detail;}
- drawMap($('#minimap'),s,true);}
+ freightTracker(s);drawMap($('#minimap'),s,true);}
  };
  $('#close-panel').onclick=()=>ui.close();dialog.addEventListener('cancel',e=>{e.preventDefault();ui.close();});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)ui.close();}});
- $('#panel-body').addEventListener('change',e=>{const t=e.target;if(t.id==='trade-qty'){quantity=Number(t.value);ui.render();return;}if(t.id==='sound')api.settings.sound=t.checked;if(t.id==='motion')api.settings.reducedMotion=t.checked;if(t.id==='shake')api.settings.shake=t.checked;if(t.id==='invert')api.settings.invert=t.checked;if(t.id==='quality')api.settings.quality=t.value;if(t.id==='sensitivity')api.settings.sensitivity=Number(t.value);api.settingsChanged();});
+ $('#panel-body').addEventListener('change',e=>{const t=e.target;if(t.id==='trade-qty'){quantity=Number(t.value);ui.render();$('#trade-qty').focus({preventScroll:true});return;}if(t.id==='sound')api.settings.sound=t.checked;if(t.id==='music')api.settings.music=t.checked;if(t.id==='motion')api.settings.reducedMotion=t.checked;if(t.id==='shake')api.settings.shake=t.checked;if(t.id==='invert')api.settings.invert=t.checked;if(t.id==='quality')api.settings.quality=t.value;if(t.id==='sensitivity')api.settings.sensitivity=Number(t.value);api.settingsChanged();});
  $('#panel-body').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;let result;
+  if(action.startsWith('guild-')&&active==='guild'){
+    const op=action.slice(6);
+    if(op==='resume'){ui.close();return;}
+    $('#panel-feedback').hidden=true;
+    if(op==='tab')guildTab=b.dataset.id;
+    else if(op!=='confirm'&&op!=='keep'){
+      result=api.guild(op,b.dataset.id);
+      if(result.ok&&op==='start'){
+        ui.close();ui.update();ui.toast(result.message);api.rideFreight();return;
+      }
+    }
+    confirmReturn=op==='confirm';
+    ui.render();ui.update();dialog.scrollTop=0;if(result)ui.toast(result.message);return;
+  }
   if(action.startsWith('rpg-')){
    if(action==='rpg-preview'){rpgPanels.select(b.dataset.id);ui.render();return;}
    if(action==='rpg-tab'){if(b.dataset.view==='characters'&&!api.canChangeCharacter()){ui.toast('Return to a settlement to change character.');return;}ui.open(b.dataset.view,merchant);return;}
@@ -250,6 +267,7 @@ export function createUI(api){let active=null,merchant=null,quantity=1,toastTime
    api.save();ui.close();ui.update();return;
   }
   if(action==='travel'){result=api.travel?.(b.dataset.id)||{ok:false,message:'The waystones are silent.'};if(result.ok){ui.close();ui.update();}else ui.render();if(result.message)ui.toast(result.message);return;}
+  if(action==='photo'){ui.close(false);api.photo();return;}
   if(action==='resume'){ui.close();return;}if(action==='title'){ui.close(false);api.title();return;}if(action==='confirm-reset'){ui.close(false);api.reset();return;}if(action==='cancel-reset'){ui.close();return;}if(action==='save'){api.save(true);return;}
   if(merchant){result=api.action(action,{merchant,good:b.dataset.good,quantity,id:b.dataset.id});}
   if(result){ui.render();ui.update();ui.toast(result.message);}

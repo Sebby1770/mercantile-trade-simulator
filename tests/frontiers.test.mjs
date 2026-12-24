@@ -35,6 +35,7 @@ test('new lairs, approaches and local plants match the chart and can be reached'
       assert.ok(mesh.instanceColor.array.every(Number.isFinite));
     }
   }
+  s.capacity=45; // Sixteen two-item patches exceed a starter satchel.
   for(const [kind,x,z] of FRONTIER_SPOTS){
     const node=world.gatherables.find(n=>n.x===x&&n.z===z);
     assert.equal(node.kind,kind);
@@ -86,7 +87,7 @@ test('skylines stay outside the world, and quality changes dispose the camera gr
 
 test('new regional weather fades in and out, and sky lighting stays finite',()=>{
   const testScene=new T.Scene(),weather=createWeather(testScene,{quality:'low'}),sky=createAtmosphere(testScene);
-  for(const [id,layer] of [['amber','leaves'],['bloom','spores'],['sun','sand']]){
+  for(const [id,layer] of [['amber','leaves'],['bloom','spores'],['sun','sand'],['storm','rain']]){
     const {x,z}=BOSSES[id],camera=new T.Vector3(x,heightAt(x,z)+2,z),mood=biomeAt(x,z);
     for(let i=0;i<36;i++){
       sky.update(i,i%24,camera,mood);

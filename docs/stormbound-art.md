@@ -1,0 +1,29 @@
+# Stormbound Caravans artwork and soundtrack
+
+The built-in imagegen tool produced the title illustration and the four town paintings. The browser loads WebP exports. The rider, horses, markets and Vaelith are animated Three.js models. The screenshots in the README show the game running in a browser.
+
+## [Title screen](../web/assets/stormbound.webp)
+
+A single stunning, high-end hand-painted travel fantasy key art for the start screen of an original medieval adventure game. Full bleed 16:9 wide landscape, no words, no text, no logo, no border, no title, no UI. The LEFT 42 percent of the picture MUST be dark and quiet with deep navy pine woodland and overhanging silhouettes, dark shadowed negative space kept for the game title to be added later. Concentrate all the action on the RIGHT. A young adult woman merchant in a windswept rich crimson hooded cloak with fine gold embroidery, brown boots and tan leather pack sits upright on a beautiful auburn chestnut horse with a dark tail, quilted teal saddle, leather saddlebags and rolled blanket. Rider and horse are seen from the BACK in three-quarter view, seen entirely, taking up 44 percent of image height in the foreground at x=69%, cresting a sunlit hill of wildflowers. They look down a sweeping winding cobblestone trading road dotted with an ornate green wagon and pack horses, past colorful half-timbered villages and fields of rippling yellow wheat, over a glittering river toward an impressive ivory stone castle with tall red turret roofs and streaming pennants. The castle is midground at x=81%, lit in radiant evening sun. Above, an elegant midnight blue storm dragon with broad outstretched wings and turquoise accents is flying in silhouette across brilliant clouds, high in the sky at x=65%, about 20% canvas width. Beyond are towering mountain peaks illuminated by ribbons of violet lightning in the indigo clouds, sunny brilliant warm gold light beneath the edge of the storm. The painting has the luminosity and charm of a classic illustrated storybook cover, gouache with delicate ink accents, evocative visible brushstrokes, saturated jewel tones, atmospheric depth, strong silhouettes, rich detail, artful composition. Original art, all visual landmarks and subjects to the right, left side kept in deep navy shadow.
+
+## [Caravan Guild destinations](../web/assets/caravan-roads.webp)
+
+Create ONE panoramic 2:1 ratio illustrated atlas sprite sheet for a premium medieval fantasy adventure game. It is precisely a 2 column by 2 row grid, exactly FOUR distinct landscape panels of identical size. The central seams straight at x=50%, y=50%. No gutters, no dividers, no lines, no labels or lettering. Full bleed to all four edges. Each quadrant is a complete, exquisitely painted panoramic view of a distinct trade destination on a winding road. Gouache and ink travel illustration, bold clear silhouettes, rich jewel colors with delicate highlights and clear light, enchanting and epic.
+
+TOP LEFT quadrant only — a bright storybook royal market town, half-timbered tall houses with scarlet roofs, ivory castle with red banners on the hill in the middle, flower beds, blue summer sky and midday sun.
+TOP RIGHT only — a pastoral golden late-summer grain valley with a massive distinctive windmill with four white windmill sails against a coral sky, cottages and haystacks, sheaves of amber wheat in the foreground.
+BOTTOM LEFT only — towering dark steel mountain citadel at dusk, striking Gothic stone towers, warm orange-lit tall windows, countless tiny glowing forge fires, smoke curling up and a single significant glowing arch bridge across a chasm, warm copper and slate.
+BOTTOM RIGHT only — a remote alpine fur-trading village buried in snow and pine trees high among snowcapped peaks, curving emerald northern lights arching across the deep vivid turquoise and midnight blue sky, gold-lit wintry cabins.
+Keep each landmark vertically and horizontally centered within its own scene. Each scene has its own sky, foreground and horizon, compositions read at a tiny size. A road or river winds toward the landmark. Strict identical quadrants. No words, no symbols, no borders, no text or signature.
+
+## Soundtrack
+
+OpenAI’s Sound tool generated both instrumental cues. The game uses compressed MP3 copies, mixes them with procedural ambience and fades them out when the journey pauses. The Music switch in Settings controls both cues.
+
+### [Elderwood Road](../web/assets/elderwood-road.mp3)
+
+Original instrumental music for an open world medieval merchant adventure RPG. A wandering caravan takes the winding road from a bright market town into forested mountains. Warm acoustically recorded plucked lute rhythm, lyrical wooden flute over low bowed strings, a little harp and gentle hand drum. A lilting 6/8, relaxed walking pulse, modal Celtic folk feel, beautifully clear and intimate performance. Quiet spacious passages between variations on a memorable rising flute melody. Gentle swell of exhilaration, then a final complete cadence and natural decay. A restrained underscore for travel that leaves space for ambient game sounds. No singing or voices, no electronic instruments, no sound effects.
+
+### [Stormbreak](../web/assets/stormbreak.mp3)
+
+A thrilling original, instrumental cinematic fantasy boss battle score for a game encounter with a majestic airborne storm dragon. Immediately tuneful, bold low French horns and sweeping strings over thunderous concert timpani, a pulsing fast string ostinato underneath a short dramatic ascending brass theme in D minor. Swell to a heroic full orchestra, a brief eerie quieter passage with trembling strings and woodwind, then fierce reprise of the theme and a powerful resounding cadence. Spacious, rich modern orchestral production, crisp transients. Instrumental only, no choir, no voice or dialogue, no sound effects, no pop, no electronics.

@@ -1,11 +1,47 @@
-/** Synthesised ambience, boss music and combat voices; no external audio or microphone. */
-// Every sound is built from oscillators and one shared looping noise buffer. Voices pass through a bus
+/** Synthesised ambience, combat effects, and music with two bundled orchestral tracks. */
+// Effects use oscillators and a shared looping noise buffer. Voices pass through a bus
 // → soft limiter → master gain, are rate-limited per kind and capped globally so dense fights never clip.
 const STYLES={amber:{bpm:144},bloom:{bpm:112},sun:{bpm:180},frost:{bpm:72},mire:{bpm:62},cinder:{bpm:200}/* eighth-note steps at 100 bpm */,hollow:{bpm:66}},MAX_VOICES=64,CHOIR=[146.83,116.54,130.81,110];
 export function createAudio(settings){
  let ctx=null,gain=null,sfx=null,musicBus=null,ambBus=null,noiseBuf=null,lastStep=0,lastBird=0,lastHit=-1,live=0,music=null,fading=null,amb=null,hum=null,stormUntil=0;
  const combatVoices=new Set(),musicVoices=new Set(),gates=new Map(),clamp01=v=>Number.isFinite(v)?Math.min(1,Math.max(0,v)):0;
  const can=()=>ctx&&settings.sound&&live<MAX_VOICES,gate=(k,gap)=>{const t=ctx.currentTime;if(t-(gates.get(k)??-99)<gap)return false;gates.set(k,t);return true;};
+ // Stream music on demand. The Web Audio gain keeps crossfades working on touch devices.
+ const tracks=new Map();
+ // Some browsers require a new gesture before allowing streamed audio.
+ // Keep a denied track idle until input, and drop its retry when the scene changes.
+ function playTrack(track){
+   const token=++track.attempt;
+   track.clip.play().catch(error=>{
+     if(track.attempt!==token||!track.requested||error.name!=='NotAllowedError'||typeof document==='undefined')return;
+     const retry=new AbortController();
+     track.retry=retry;
+     const play=()=>{retry.abort();playTrack(track);};
+     for(const type of ['pointerup','keydown'])document.addEventListener(type,play,{signal:retry.signal});
+   });
+ }
+ function score(key){
+   if(!ctx||!ctx.createMediaElementSource||typeof Audio==='undefined')return;
+   const selected=settings.sound&&settings.music!==false?key:null;
+   if(selected&&!tracks.has(selected)){
+     const clip=new Audio(new URL('../assets/'+selected+'.mp3',import.meta.url).href);
+     clip.loop=true;
+     const source=ctx.createMediaElementSource(clip),level=ctx.createGain();
+     level.gain.value=0;source.connect(level);level.connect(musicBus);
+     tracks.set(selected,{clip,level,requested:false,attempt:0});
+   }
+   for(const [id,track] of tracks){
+     const on=id===selected;
+     if(track.requested===on)continue;
+     track.retry?.abort();
+     track.requested=on;
+     const {clip,level}=track;
+     clearTimeout(track.timer);
+     level.gain.setTargetAtTime(on?(id==='stormbreak'?1.65:.83):0,ctx.currentTime,on?.56:.18);
+     if(on)playTrack(track);
+     else track.timer=setTimeout(()=>{clip.pause();if(id==='stormbreak')clip.currentTime=0;},950);
+   }
+ }
  function ensure(){if(!ctx){ctx=new AudioContext();gain=ctx.createGain();gain.gain.value=settings.sound?.25:0;gain.connect(ctx.destination);let out=gain;
    if(ctx.createDynamicsCompressor){const c=ctx.createDynamicsCompressor();c.threshold.value=-8;c.knee.value=8;c.ratio.value=10;c.attack.value=.003;c.release.value=.18;c.connect(gain);out=c;}
    const bus=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(out);return g;};sfx=bus(1);musicBus=bus(.5);ambBus=bus(.8);
@@ -66,7 +102,8 @@ export function createAudio(settings){
   else if(m.style==='mire'){if(b%2===0){kick(t,.36,70);kick(t+.2,.24,62);}if(b%8===5)tone(196,.5,.03,'triangle',d,147,G,B);}
   else if(m.style==='cinder'){const s=b%8;if(s===0||s===3||s===5)kick(t,s?.4:.55,s?85:100);if(s===4){noise(.22,.26,2200,d,G,B);tone(190,.18,.14,'triangle',d,120,G,B);}if(s===6||s===7)tone(s===6?140:120,.25,.18,'sine',d,70,G,B);else if(s===2)noise(.05,.05,6000,d,G,B,'highpass',4000);if(b%32===0)noise(1.2,.22,500,d,G,B);}
   else{if(b%8===0){const root=CHOIR[(b/8|0)%CHOIR.length];for(const o of m.voices)o.frequency.setTargetAtTime(root*o.k,t,.4);m.root?.frequency.setTargetAtTime(root/2,t,.4);tone(196,2.8,.05,'sine',d,196,G,B);tone(541,1.4,.018,'sine',d,541,G,B);tone(1058,.6,.01,'sine',d,1058,G,B);}if(b%2===0)kick(t,.2,72);}}
- function bossMusic(active,style){if(!ctx)return;const t=ctx.currentTime,want=active&&settings.sound?(Object.hasOwn(STYLES,style)?style:'hollow'):null;
+ function bossMusic(active,style,paused=false){if(!ctx)return;score(paused?null:active?(style==='storm'?'stormbreak':null):'elderwood-road');
+  const t=ctx.currentTime,want=active&&style!=='storm'&&settings.sound&&settings.music!==false?(Object.hasOwn(STYLES,style)?style:'hollow'):null;
   if(fading&&t>fading.until){kill(fading);fading=null;}if(hum&&t>hum.until)humStop();
   if(!want){if(music){if(music.off==null){music.off=t;fade(music,0,.45);}else if(t-music.off>2.5){kill(music);music=null;}}return;}
   if(music&&music.style!==want){if(fading)kill(fading);fade(music,0,.25);music.until=t+1.5;fading=music;music=null;}
@@ -74,9 +111,9 @@ export function createAudio(settings){
   if(music.next<t-.1)music.next=t+.05;for(let i=0;i<16&&music.next<t+.2;i++){beat(music,music.next);music.beat++;music.next+=music.spb;}}
 
  // Biome beds: wind for frost, a low rumble and crackles for cinder, water hush, frogs and insects for the mire.
- function ambience(biome){if(!ctx)return;const t=ctx.currentTime,on=settings.sound&&biome&&typeof biome==='object',w=on?clamp01(biome.frost):0,a=on?clamp01(biome.ash):0,m=on?clamp01(biome.mire):0,leaves=on?clamp01(biome.amber):0,spores=on?clamp01(biome.bloom):0,sand=on?clamp01(biome.sun):0,sum=w+a+m+leaves+spores+sand;
+ function ambience(biome){if(!ctx)return;const t=ctx.currentTime,on=settings.sound&&biome&&typeof biome==='object',w=on?clamp01(biome.frost):0,a=on?clamp01(biome.ash):0,m=on?clamp01(biome.mire):0,leaves=on?clamp01(biome.amber):0,spores=on?clamp01(biome.bloom):0,sand=on?clamp01(biome.sun):0,storm=on?clamp01(biome.storm):0,sum=w+a+m+leaves+spores+sand+storm;
   if(!amb){if(sum<.02)return;const r=rig(ambBus,1,.2),wind=r.gain(0),rumble=r.gain(0),marsh=r.gain(0),gust=r.gain(.6,wind),bp=r.filt('bandpass',650,.8,gust),hub=r.gain(1,bp);hub.connect(r.filt('lowpass',110,.7,rumble));hub.connect(r.filt('lowpass',420,.5,marsh));r.noise(hub);r.lfo(.08,.38,gust.gain);r.lfo(.05,260,bp.frequency);r.osc(34,'sine',.3,rumble);amb=Object.assign(r,{wind,rumble,marsh,w:0,a:0,m:0,idle:0,frog:t+1,rustle:t+1,chime:t+.4,crack:t+.5,ice:t+4});}
-  const level=(k,g,v)=>{if(Math.abs(amb[k]-v)>.004){amb[k]=v;g.gain.setTargetAtTime(v,t,1.2);}};level('w',amb.wind,w*.32+sand*.45+leaves*.14);level('a',amb.rumble,a*.5);level('m',amb.marsh,m*.07);
+  const level=(k,g,v)=>{if(Math.abs(amb[k]-v)>.004){amb[k]=v;g.gain.setTargetAtTime(v,t,1.2);}};level('w',amb.wind,w*.32+sand*.45+leaves*.14+storm*.72);level('a',amb.rumble,a*.5+storm*.44);level('m',amb.marsh,m*.07);
   if(sum<.02){if(!amb.idle)amb.idle=t;else if(t-amb.idle>6){kill(amb,.2);amb=null;}return;}amb.idle=0;const G=null,B=ambBus;
   if(leaves>.25&&t>amb.rustle){
    amb.rustle=t+1+Math.random()*4;
@@ -141,11 +178,16 @@ export function createAudio(settings){
     else{noise(.35,.25,1200);tone(90,.3,.2,'sine',0,40,true);}}}
   else if(t==='pool'){if(!gate(t,.25))return;if(e.style==='cinder')noise(.7,.12,5000,0,true,sfx,'highpass',2000);else for(let i=0;i<3;i++)tone(180+i*40,.08,.06,'sine',i*.11,320+i*50,true);}
   else if(t==='boss-awaken'){if(!gate(t,1))return;const k=e.boss;
-   if(k==='frost'){buzz(160,1.6,.35,60,900);tone(1760,1.2,.04,'sine',.1,1320,true);noise(1.4,.25,2500);}
+   if(k==='storm'){buzz(139,2.3,.45,36,700);buzz(87,1.7,.22,54,500);noise(2,.29,1400);tone(48,2,.3,'sine',.1,28,true);}
+   else if(k==='frost'){buzz(160,1.6,.35,60,900);tone(1760,1.2,.04,'sine',.1,1320,true);noise(1.4,.25,2500);}
    else if(k==='mire'){buzz(700,1.1,.12,1100,2600);buzz(90,1.4,.25,50,500);noise(1.2,.2,1500);}
    else if(k==='cinder'){buzz(70,1.8,.45,32,400);noise(1.8,.5,500);tone(45,1.6,.4,'sine',0,28,true);}
    else{for(const f of[146.8,220,293.7])buzz(f,1.6,.1,f*.94,1200);tone(73,1.6,.3,'sine',0,55,true);}}
-  else if(t==='boss-cast'){if(!gate(t,.2))return;const f={frost:880,mire:622,cinder:196,hollow:466,amber:294,bloom:659,sun:208}[e.boss]??440;tone(f,.22,.06,'triangle',0,f*.75,true);tone(f*1.5,.18,.035,'sine',.08,f*1.2,true);}
+  else if(t==='boss-cast'){if(!gate(t,.2))return;if(e.boss==='storm'){
+     noise(.9,.18,3600,0,true,sfx,'bandpass',280);
+     if(e.attack==='swoop')buzz(73,.85,.22,360,1050);
+     else {tone(82,1,.25,'triangle',0,47,true);noise(.23,.18,4600,.07);}
+   }const f={storm:740,frost:880,mire:622,cinder:196,hollow:466,amber:294,bloom:659,sun:208}[e.boss]??440;tone(f,.22,.06,'triangle',0,f*.75,true);tone(f*1.5,.18,.035,'sine',.08,f*1.2,true);}
   else if(t==='boss-phase'){if(!gate(t,1))return;noise(.9,.3,900);tone(55,1.2,.3,'sine',0,45,true);for(const f of[110,165,220])buzz(f,1.2,.07,f*.97,900,.1);}
   else if(t==='boss-blink'){if(gate(t,.15)){noise(.35,.22,2400);tone(300,.3,.08,'sine',0,1200,true);}}
   else if(t==='boss-dash'){if(gate(t,.15))noise(.4,.3,900);}
@@ -155,5 +197,12 @@ export function createAudio(settings){
   // The fanfare is not a combat voice, so pausing or clearing the fight does not cut it short.
   else if(t==='boss-defeat'){if(!gate(t,1))return;[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.6,.1,'triangle',i*.12,f));for(const f of[523.25,659.25,783.99])tone(f,1.6,.06,'triangle',.5,f);tone(110,.8,.25,'sine',0,55);noise(.6,.08,8000,0,null);}
  }
- return{start(){try{ensure();}catch{}},set(){if(!gain)return;gain.gain.value=settings.sound?.25:0;if(!settings.sound){silence();if(amb){kill(amb,.05);amb=null;}}},stopCombat(){for(const v of combatVoices)try{v.stop();}catch{}combatVoices.clear();if(ctx)silence();},combat,bossMusic,ambience,chime(){tone(660,.2,.1);tone(880,.35,.08,'sine',.13);},update(time,moving,sprint,daylight){if(!ctx)return;if(hum&&ctx.currentTime>hum.until)humStop();if(!settings.sound)return;if(moving&&time-lastStep>(sprint?.27:.4)){lastStep=time;tone(70+Math.random()*25,.08,.16,'triangle');}if(daylight>.4&&time-lastBird>7+Math.random()*4){lastBird=time;tone(1900,.1,.035);tone(2300,.09,.025,'sine',.13);tone(2100,.12,.03,'sine',.24);}}};
+ return{start(){try{ensure();score('elderwood-road');}catch{}},set(){if(!gain)return;score(null);gain.gain.value=settings.sound?.25:0;if(!settings.sound){silence();if(amb){kill(amb,.05);amb=null;}}},stopCombat(){for(const v of combatVoices)try{v.stop();}catch{}combatVoices.clear();if(ctx){silence();score(null);}},combat,bossMusic,ambience,chime(){tone(660,.2,.1);tone(880,.35,.08,'sine',.13);},update(time,moving,sprint,daylight,horse){if(!ctx)return;if(hum&&ctx.currentTime>hum.until)humStop();if(!settings.sound)return;if(moving&&horse&&time-lastStep>(sprint?.32:.44)){
+    lastStep=time;
+    for(const d of sprint?[0,.078,.18]:[0,.16]){
+      const f=103+Math.random()*22;
+      tone(f,.12,.21,'triangle',d,49,true);noise(.108,.09,1770,d,true);
+      tone(f*2.3,.056,.032,'sine',d,114,true);
+    }
+  }else if(moving&&!horse&&time-lastStep>(sprint?.27:.4)){lastStep=time;tone(70+Math.random()*25,.08,.16,'triangle');}if(daylight>.4&&time-lastBird>7+Math.random()*4){lastBird=time;tone(1900,.1,.035);tone(2300,.09,.025,'sine',.13);tone(2100,.12,.03,'sine',.24);}}};
 }

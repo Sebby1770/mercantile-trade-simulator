@@ -3,7 +3,7 @@
   --gold: #f4d490;
   background: linear-gradient(0deg,#04141ed9,transparent 19%),
               linear-gradient(90deg,#03141ef2 0%,#071c26d6 21%,#05172280 36%,transparent 57%),
-              url('../assets/elderwood.webp') center center / cover no-repeat #0b2026;
+              url('../assets/stormbound.webp') center center / cover no-repeat #0b2026;
   padding: 0 5vw;
   overflow-y: auto;
 }
@@ -29,7 +29,7 @@
 .control-intro kbd:not(:first-child) {margin-left:9px}
 @media(max-height:610px){.menu-content{padding:22px 0}.menu-footer{display:none}.menu h1{font-size:64px}.heraldry img{width:50px}.menu .intro,.menu-actions{margin-top:16px}}
 @media(max-aspect-ratio:6/5){
-  .menu{background:linear-gradient(0deg,#03121cf7 0%,#061924d1 44%,transparent 85%),url('../assets/elderwood.webp') 77% top/auto 90% no-repeat #03121c}
+  .menu{background:linear-gradient(0deg,#03121cf7 0%,#061924d1 44%,transparent 85%),url('../assets/stormbound.webp') 62% top/auto 90% no-repeat #03121c}
   .menu-content{margin:auto auto 0;padding:45px 0 64px}
   .menu h1{font-size:clamp(54px,14vw,96px)}
   .menu h1 span{font-size:clamp(12px,2.6vw,18px)}
@@ -208,4 +208,16 @@
   #hud #toast{top:17%;max-width:42vw}
   #hud.boss-fight #boss-bar{top:7px;width:42vw}
   #hud.boss-fight #boss-bar~#enemy-target{top:97px}
+}
+
+#boss-direction{
+  position:absolute;top:42%;left:10px;pointer-events:none;
+  color:#ffe4bb;background:linear-gradient(90deg,#46131cfa,#2b0e1b99 82%,transparent);
+  padding:8px 24px 8px 10px;border-left:2px solid #ff9270;
+  font:600 clamp(13px,1.4vw,19px) var(--serif);text-shadow:0 2px 5px black;
+}
+#boss-direction.right{
+  left:auto;right:10px;border-left:0;border-right:2px solid #ff9270;
+  background:linear-gradient(-90deg,#46131cfa,#2b0e1b99 82%,transparent);
+  padding:8px 10px 8px 24px;
 }

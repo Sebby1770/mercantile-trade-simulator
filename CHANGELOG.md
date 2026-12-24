@@ -1,6 +1,16 @@
 # Changelog
 
-## 7.0.0 — Crowns of the Wild (unreleased)
+## 8.0.0 — Stormbound Caravans
+
+- Ride in third person as any of the four adventurers. Unlock four horses, each with its own tack, coloring and riding stats.
+- Add a Caravan Guild wagon in each town, twelve freight routes, timed bonuses, four ranks and permanent trading posts. Keep ordinary inventory separate and restore active shipments and mounted travel on reload.
+- Add an illustrated merchant desk with current resale estimates, average costs and local profit for the selected quantity.
+- Open Stormbreak Heights northeast of Ironhold. Meet Vaelith, the Tempest Sovereign, in a three-phase fight for the Sigil of Thunder and the Skyfork trident. Aster becomes available to Guildmasters who win this hunt.
+- Add an offscreen direction marker for legends, a new title painting, destination artwork, two music tracks, hoofbeats and storm effects.
+- Add photo mode with orbit controls, zoom, framing guides and PNG downloads. Update touch controls for mounted travel.
+- Upgrade existing Elderwood saves on load. Keep the Captain’s Chart campaign separate.
+
+## 7.0.0 — Crowns of the Wild
 
 - Rebuild the four adventurers, villagers, enemies and original legends. Add rotating character previews, starter weapon details and animated first-person hands.
 - Expand the four settlements to 32 enterable buildings and 32 named characters. Walk through the courts and halls of Crownkeep, Harvest Hall, the Iron Crown and the Rimehall. Meet new traders, walking guards and Maelis, who teaches spells in Eldermere.

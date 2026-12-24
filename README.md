@@ -1,10 +1,42 @@
 # Mercantile — The Elderwood Road
 
-**7.0.0 · Crowns of the Wild**
+**8.0.0 · Stormbound Caravans** &nbsp; [Play in your browser](https://sebby1770.github.io/mercantile-trade-simulator/)
 
-Walk the valley as a Human, Elf, Wizard or Ogre. Trade grain for a profit, study with the arcanist in Crownkeep, or follow the road south until you see the glowing mushrooms of Starbloom Vale. Four towns, 32 enterable buildings and seven legendary hunts share one continuous first-person world.
+Ride out of Eldermere with a shipment of timber and 100 coin left in your purse. Follow the mill road to Mossbrook, make a profit and take your pick of the return cargo. Beyond the four castle towns, eight legends guard the wilds. The newest is a dragon who hunts in the rain above Ironhold.
 
-![Eldermere’s west stall and the road to Crownkeep](docs/screenshots/eldermere.jpg)
+![Riding through the market towards Crownkeep on Thistle](docs/screenshots/caravan.jpg)
+
+## Your first delivery
+
+1. Choose a Human, Elf, Wizard or Ogre. Press **T** in Eldermere or visit the striped wagon near the market.
+2. Choose **The Mill Road** and select **Load & ride**. On the first morning, the two timber cost 20 coin. Bramble will be waiting in the town square, facing the first gold seal.
+3. Ride with **W**, turn with the mouse or **A** and **D**, and hold **Shift** to gallop. Collect all three seals in order. **M** shows the route and your next turn.
+4. At Mossbrook, open **T** and unload. The base payment is 52 coin. Beat the 46-second target to collect another 15 coin. Your first delivery unlocks Thistle in **Stables**.
+
+![The Caravan Guild board in Eldermere](docs/screenshots/freight.jpg)
+
+The four towns offer twelve directional routes. Each route pays once per day. Freight has its own cargo space and travels by road. Resting or missing the time target costs the express bonus. You can finish the journey at the agreed base rate or return unfinished cargo for 80% of its purchase price. Menus and photo mode pause the timer.
+
+After your first delivery, invest 180 coin in a **trading post** at any market town. A post raises the local bid on your goods and adds 15 coin to new jobs starting or ending there. At merchant stalls, compare projected resale profits across towns with your local profit based on the average cost of your stock. Prices can move during the trip.
+
+| Horse | Unlock | Riding bonus |
+| --- | --- | --- |
+| Bramble | Start your journey | Standard trot and gallop |
+| Thistle | 1 delivery | Uses 40% less stamina at a gallop |
+| Eclipse | 4 deliveries | 15% faster |
+| Aster | 9 deliveries and defeat Vaelith | 15% faster and uses half the stamina |
+
+## Hunt the Tempest Sovereign
+
+At about level 16, head northeast out of Ironhold to **Stormbreak Heights**. Attune the Stormwatch waystone on the approach to the Thunder Crown. Track **Vaelith** from **M → Hunts**. A side marker tells you which way to turn when a legend moves behind you.
+
+![Vaelith preparing to dive at the Thunder Crown](docs/screenshots/vaelith.jpg)
+
+Dodge across the marked path or use Earthshatter during the windup to ground Vaelith. In the next phase, run toward the eye of the storm. In the last phase, change lanes between lightning strikes. Winning earns the Sigil of Thunder and **Skyfork**, a trident whose charged lunge calls lightning down on up to three foes. This hunt is optional for the Hollow King.
+
+## Photo mode
+
+Press **P** or choose **Photo mode** from Pause. Drag to orbit on horseback or look around on foot. Scroll or pinch to zoom. Toggle the framing grid with **G**, reset with **R**, and save a PNG with **S**. The image leaves out the grid, menus, weapons in hand and route marker.
 
 ## Play locally
 
@@ -15,6 +47,8 @@ From a terminal, run `npm run dev` or `python3 scripts/serve.py` from the reposi
 The server takes an optional port, for example `python3 scripts/serve.py 8000`. To continue a previous journey, use the same browser, hostname and port where you saved it.
 
 ## Crowns of the Wild
+
+![Eldermere’s west stall and the road to Crownkeep](docs/screenshots/eldermere.jpg)
 
 **Start in Eldermere.** Talk to Rowan at the western market stall to join the guild. Follow the banners north to Crownkeep and meet Maelis in the courtyard to learn spells outside your class. Visit Harvest Hall in Mossbrook, the Iron Crown in Ironhold and the Rimehall in Frostwatch. You can explore the courtyards and ground-floor halls. Towers and battlements form the skyline.
 
@@ -44,8 +78,8 @@ Import this GitHub repository into Vercel with the repository root as the root d
 ## Legends of the Wild
 
 - **The valley** spans 600 m in each direction. North of Mossbrook and Ironhold lie the snowbound **Frostfang Highlands**, the outpost of **Frostwatch**, and a walkable frozen tarn where the River Wren rises, reached over a third bridge. To the southwest is the drowned **Mirefen Marsh**, with bog pools that slow you. To the east is the ashen **Cinder Reach**, where lava pools burn. Each region has its own weather, ground colouring, fog and ambient sound.
-- **Waystones.** Eleven standing stones attune when you walk up to them. Press **E** at an attuned stone to travel to another one for 12 coin and an hour of travel. You cannot fast travel during a legendary battle.
-- **Seven legendary bosses** each have three phases, summoned allies and attacks with visible warnings. Magenta-red signals an unblockable attack. The four original hunts remain available.
+- **Waystones.** Twelve standing stones attune when you walk up to them. Press **E** at an attuned stone to travel to another one for 12 coin and an hour of travel. You cannot fast travel during a legendary battle or while carrying sealed freight.
+- **Eight legendary bosses** each have three phases and attacks with visible warnings. Magenta-red signals an unblockable attack. The four original hunts remain available.
   - **Hrimfang, Wyrm of the White Pass**, in the Frostfang Highlands: bites, tail sweeps, frost breath, ice spikes, a glacial nova and icicle rain.
   - **Morwen, the Mire Witch**, in Mirefen Marsh: hex bolts, bog pools, a blink step, drowned thralls, thorn lashes and a wailing hex.
   - **Pyrrhus, the Cinder Colossus**, in Cinder Reach: molten slams, magma sweeps, quake stomps, fire waves, falling cinders and eruptions.
@@ -78,9 +112,9 @@ Import this GitHub repository into Vercel with the repository root as the root d
 ![The Ironbound, Moonwood Ranger, Astral Scholar and Stoneborn](docs/screenshots/heroes.png)
 
 - **Four playable characters** with a rotating 3D preview: Human Ironbound, Elf Moonwood Ranger, Wizard Astral Scholar, and Ogre Stoneborn. Each has distinct health, mana, movement, combat bonuses, starting equipment, and spell access. Change character in a settlement without resetting your trading journey. Skill points raise spells to rank 3, and slain legends grant lasting boons.
-- **28 weapons** including seven legendary rewards. Browse gear and ammunition at the equipment shops. Try a three-hit melee combo, charge a heavy blow or fire a seeking bolt. Switch between owned weapons anywhere.
+- **29 weapons** including eight legendary rewards. Browse gear and ammunition at the equipment shops. Try a three-hit melee combo, charge a heavy blow or fire a seeking bolt. Switch between owned weapons anywhere.
 - **24 spells** ranging from Fireball and Chain lightning to Mirror image, Gravity well and Stoneskin. The Wizard starts with all of them. Bind four to your hotbar and spend skill points to improve them.
-- **21 wilderness encounters and seven legendary bosses** with 14 types of ordinary enemies, including thorn harts, prism moths and dune stingers. Guard, parry or dodge incoming attacks, earn coins and experience, and progress through twenty levels. Towns are safe areas. Defeated ordinary foes return the next day. Falling in battle returns you to Eldermere for a limited coin fee.
+- **21 wilderness encounters and eight legendary bosses** with 14 types of ordinary enemies, including thorn harts, prism moths and dune stingers. Guard, parry or dodge incoming attacks, earn coins and experience, and progress through twenty levels. Towns are safe areas. Defeated ordinary foes return the next day. Falling in battle returns you to Eldermere for a limited coin fee.
 - **Improved presentation**: textured ground, stone and timber, smoother vegetation, wind animation, a procedural cloud and star sky, animated river shading, warm lights, environment lighting, and bloom in High quality. Visible 3D weapons, animated enemies and distinct spell effects bring combat into the world.
 - Existing Elderwood saves gain a character profile on loading, keeping their coins, inventory and merchant progress. The Captain’s Chart save remains separate.
 
@@ -90,7 +124,7 @@ Import this GitHub repository into Vercel with the repository root as the root d
 - **32 enterable buildings** with opening doors, collision, beds, shelves, fireplaces, tables, and in-world shop signs. Innkeepers trade and offer a bed until morning.
 - **32 named residents** with contextual dialogue, including eight roaming characters, eight medieval goods, finite stock, quantity controls, cost tracking, and satchel upgrades.
 - **A guild campaign**, repeatable delivery contracts, a persistent journal, settlement discoveries, and a 1,000-coin goal. Continue playing after earning the guild charter.
-- **A living landscape** with a river, four bridges, a frozen tarn, marsh and lava fields, golden woods, luminous mushrooms, sand dunes, eleven waystones, a windmill, wheat fields, an old stone circle, oak and pine woods, grass, flowers, and harvestable herbs, berries, and mushrooms.
+- **A living landscape** with a river, four bridges, a frozen tarn, marsh and lava fields, golden woods, luminous mushrooms, sand dunes, a storm plateau, twelve waystones, a windmill, wheat fields, an old stone circle, oak and pine woods, grass, flowers, and harvestable herbs, berries, and mushrooms.
 - **Four ground animal species**: sheep, deer, rabbits, and chickens; plus flying birds and evening fireflies. Deer and rabbits flee when approached. Observe wildlife to record discoveries.
 - **Time of day**, warm evening light, night lighting, changing daily market events, procedural birdsong and footsteps, stamina and sprinting.
 - **Keyboard, mouse, and touch controls**, mouse-drag fallback, adjustable sensitivity, low graphics mode, and reduced camera motion.
@@ -102,7 +136,10 @@ Import this GitHub repository into Vercel with the repository root as the root d
 | --- | --- |
 | WASD / arrow keys | Walk |
 | Mouse | Look; hold and drag if mouse capture is unavailable |
-| Shift | Run |
+| Shift | Run or gallop |
+| H | Mount or dismount outdoors. Entering a boss fight dismounts you |
+| T | Caravan Guild, freight, stables and trading posts |
+| P | Photo mode |
 | E | Speak, trade, open/close a door, gather, observe, travel by waystone, or call a legend's echo |
 | Left click / Space | Attack; repeated taps chain a three-hit combo |
 | Hold left click / Space | Charge and release a heavy attack (repeated attacks for weapons without one) |
@@ -175,7 +212,10 @@ The Node tests cover transaction invariants, profitable routes, cargo limits, ex
 | `web/realm/rpg-ui.js` | Character selection, equipment, spellbook ranks, combat HUD and boss bar |
 | `web/realm/controls.js` | Desktop and touch movement / look input |
 | `web/realm/ui.js` | Merchant dialogue, satchel, journal, waystone travel, settings and maps |
-| `web/realm/audio.js` | Synthesised ambient audio, region ambience, combat sounds and boss music |
+| `web/realm/audio.js` | Music, region ambience, effects and combat sounds |
+| `web/realm/ledger.js`, `freight.js`, `guild-ui.js`, `trade-desk.js` | Market terms, deliveries, posts, ranks and merchant comparisons |
+| `web/realm/journey.js`, `mount.js`, `horse.js`, `rider.js`, `stables.js`, `caravans.js` | Mounted controls, animated horses and riders, town wagons and road markers |
+| `web/realm/storm-drake.js`, `postcard.js` | Vaelith’s articulated model and in-game photography |
 | `web/chart/` | Preserved Captain’s Chart game |
 | `engine.py`, `server.py` | Legacy Python economy and API |
 | `tests/realm.test.mjs` | 3D campaign logic and geometry checks |
@@ -184,8 +224,9 @@ The Node tests cover transaction invariants, profitable routes, cargo limits, ex
 | `tests/legends.test.mjs` | Migration, spell ranks, melee, parry, dodge, poise, bosses, hazards, new spells and world checks |
 | `tests/guild.test.mjs` | Bounties, brewing, tonics, legend echoes, bestiary and 6.0 save migration |
 | `tests/characters.test.mjs`, `tests/frontiers.test.mjs`, `tests/wild-hunts.test.mjs` | Character rigs, navigation, markets, hunts, combat and rewards |
+| `tests/caravans.test.mjs`, `tests/freight.test.mjs`, `tests/trade-desk.test.mjs`, `tests/mount.test.mjs`, `tests/storm.test.mjs` | Mounted routes, contracts, trading, riding animation and the storm encounter |
 | `tests/test_*.py` | Legacy engine and API tests |
 
 An optional, feature-detected WebMCP interface exposes the current journey and opens the journal, map or satchel. Browsers without WebMCP support ignore it. Live WebMCP registration has not been verified in a supported browser context.
 
-See the [title illustration prompt](docs/elderwood-art.md) and [release history](CHANGELOG.md).
+See the [Stormbound art and music credits](docs/stormbound-art.md), [previous title illustration prompt](docs/elderwood-art.md) and [release history](CHANGELOG.md).

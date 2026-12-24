@@ -34,7 +34,7 @@ function forceAttack(key,id,range=4){
   return f;
 }
 
-test('castle yards protect travellers while camps and the seven arenas remain hostile',()=>{
+test('castle yards protect travellers while camps and the eight arenas remain hostile',()=>{
   assert.ok(isSanctuary({x:0,z:-38}));
   assert.ok(isSanctuary({x:108,z:-145}));
   for(const camp of ENCOUNTERS)assert.ok(!isSanctuary(camp),camp.name);

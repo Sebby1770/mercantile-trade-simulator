@@ -125,7 +125,7 @@ export function createCombatGraphics(scene,camera,state,settings){
    const far=Math.hypot(e.x-player.x,e.z-player.z)>(e.boss?230:150);g.visible=!e.dead&&!e.dormant&&!far;if(!g.visible)continue;
    const u=g.userData;u.ice.visible=e.chill>0||e.iceLock>0;u.roots.visible=e.bind>0;u.flash.material.opacity=Math.max((e.flash||0)*2,e.echo?.15+Math.sin(time*3+e.x)*.05:0);u.flash.material.color.setHex(e.echo?BOSSES[e.boss]?.color??0xc6a4ff:0xffdfb5);u.stars.visible=(e.stagger||0)>0;if(u.stars.visible){u.stars.rotation.y=time*4;u.stars.position.y=size.y*1.75+.35+Math.sin(time*6)*.05;}
    const moved=!paused&&Math.hypot(g.position.x-e.x,g.position.z-e.z)>.002,atk=e.attack,prog=atk?.total?Math.min(1,1-atk.remaining/atk.total):0,wind=e.windup>0&&e.windupTotal?1-e.windup/e.windupTotal:0;
-   u.poseWild?.(time+(e.wander||0),moved,atk?prog:wind,atk?.atk?.id);
+   u.poseWild?.(time+(e.wander||0),moved,atk?prog:wind,atk?.atk?.id,e);
    const canine=e.kind==='wolf'||e.kind==='frostwolf';for(let i=0;i<(u.legs||[]).length;i++)u.legs[i].rotation.x=moved?Math.sin(time*9+(canine?(i===0||i===3?0:Math.PI):i*Math.PI))*.32:0;if(canine){u.head.rotation.x=atk?-.12:Math.sin(time*1.7)*.025;u.tail.rotation.y=Math.sin(time*3)*.08;}
    for(let i=0;i<(u.arms||[]).length;i++){const arm=u.arms[i];arm.rotation.x=e.windup>0?-.6-Math.sin(wind*Math.PI/2)*1.1:atk?-.4-Math.sin(prog*Math.PI/2)*(e.kind==='colossus'?1.5:1.2):moved?Math.sin(time*9+i*Math.PI)*.2:Math.sin(time*1.3+i)*.06;}
    if(u.neck){u.neck.rotation.y=Math.sin(time*.6)*.14;u.neck.rotation.x=atk?-.3*Math.sin(prog*Math.PI):Math.sin(time*.8)*.05;}
@@ -135,7 +135,7 @@ export function createCombatGraphics(scene,camera,state,settings){
    if(u.orbs){u.orbs.rotation.y=time*(e.kind==='witch'?1.2:.9);u.orbs.position.y=(e.kind==='witch'?2.6:2.3)+Math.sin(time*2)*.12;}
    if(u.core)u.core.scale.setScalar(.5*(1+Math.sin(time*3)*.08+prog*.35));
    g.position.set(e.x,surfaceAt(e.x,e.z),e.z);g.rotation.y=e.heading;if(e.kind==='wraith')g.position.y+=.14+Math.sin(e.x+time*2)*.12;if(e.kind==='witch')g.position.y+=.55+Math.sin(time*1.4)*.18;if(e.stagger>0&&e.boss)g.rotation.z=Math.sin(time*7)*.04;else g.rotation.z=0;}}
- function update(dt,time,combat,playing,paused,moving){const h=state().hero,p=state().position,tick=paused?0:dt;refreshWeapon();hands.visible=offhand.visible=playing&&!paused;recoil=Math.max(0,recoil-tick*4);castFlash=Math.max(0,castFlash-tick*2.2);hurt=Math.max(0,hurt-tick);wardHit=Math.max(0,wardHit-tick*3);
+ function update(dt,time,combat,playing,paused,moving,riding=false){const h=state().hero,p=state().position,tick=paused?0:dt;refreshWeapon();hands.visible=offhand.visible=playing&&!paused&&!riding;recoil=Math.max(0,recoil-tick*4);castFlash=Math.max(0,castFlash-tick*2.2);hurt=Math.max(0,hurt-tick);wardHit=Math.max(0,wardHit-tick*3);
   animateHands(tick,time,combat,moving);const casting=combat.channel?1:castFlash;
   const width=Math.min(1,camera.aspect/1.38);
   hands.position.x*=width;
@@ -154,7 +154,7 @@ export function createCombatGraphics(scene,camera,state,settings){
   castSeal.visible=castFlash>0||!!combat.channel;castSeal.scale.setScalar(.6+Math.max(castFlash,combat.channel?.7:0));castSeal.rotation.z=time*(combat.channel?5:2);sealMaterial.opacity=Math.max(castFlash*.8,combat.channel?.7:0);
   ward.visible=playing&&h.effects.ward>0&&h.shield>0;ward.position.set(p.x,surfaceAt(p.x,p.z)+1,p.z);wardMaterial.uniforms.time.value=time;wardMaterial.uniforms.impact.value=wardHit;
   wisp.visible=playing&&h.effects.wisp>0;wisp.position.set(p.x+Math.cos(time*1.4),surfaceAt(p.x,p.z)+2.2+Math.sin(time*2)*.2,p.z+Math.sin(time*1.4));wisp.rotation.y=time;wisp.rotation.z=Math.sin(time)*.2;
-  const target=playing&&!paused?combat.aim():null;aim.visible=!!target;if(target){aim.position.set(target.x,target.y,target.z);aim.scale.setScalar(target.radius);aim.material.color.setHex(target.color);aim.material.opacity=.22+Math.sin(time*3)*.08;}
+  const target=playing&&!paused&&!riding?combat.aim():null;aim.visible=!!target;if(target){aim.position.set(target.x,target.y,target.z);aim.scale.setScalar(target.radius);aim.material.color.setHex(target.color);aim.material.opacity=.22+Math.sin(time*3)*.08;}
   if(playing&&!paused)updateBeam(combat,tick,time);else beam.visible=false;updatePortal(combat,tick,time);updateEchoes(combat,time);
   if(decoyModel){ghostMat.opacity=.35+Math.sin(time*5)*.1;decoyModel.position.y=surfaceAt(decoyModel.position.x,decoyModel.position.z)+Math.sin(time*2)*.04;}
   focusGem.rotation.y=time*.5;focusGem.position.y=1.12+Math.sin(time*2)*.05;ambient+=tick;if(ambient>.1){ambient=0;if(wisp.visible)fx.particle(wisp.position,0x98f8e3,{life:.9,size:.17,vy:.3});if(h.effects.haste>0&&moving)for(let i=0;i<4;i++)fx.particle({x:p.x+(Math.random()-.5)*1.5,y:surfaceAt(p.x,p.z)+Math.random(),z:p.z+(Math.random()-.5)*1.5},0xc3ebbf,{life:.5,size:.16,vy:.7});}

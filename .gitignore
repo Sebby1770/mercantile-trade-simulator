@@ -11,3 +11,6 @@ dist/
 output/playwright/
 .playwright-cli/
 .pytest_cache/
+
+output/audio/
+output/Mercantile-v*.zip

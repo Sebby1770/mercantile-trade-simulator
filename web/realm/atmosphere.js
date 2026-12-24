@@ -9,7 +9,7 @@ export function sunPath(hour,out=new T.Vector3()){const h=((hour%24)+24)%24;let 
 // Linear-light palette keyed to night, blue hour and full day.
 const P={zenith:[lin(.0042,.0072,.02),lin(.03,.052,.13),lin(.11,.26,.6)],horizon:[lin(.018,.026,.048),lin(.15,.14,.19),lin(.32,.43,.5)],
  hemiSky:[lin(.3,.38,.62),lin(.58,.55,.7),lin(.72,.82,.95)],hemiGround:[lin(.1,.1,.12),lin(.3,.26,.24),lin(.44,.39,.27)],sunset:lin(1,.42,.16),moon:lin(.62,.72,1)};
-const BIOME_FOG={amber:lin(.94,.64,.28),bloom:lin(.48,.26,.68),sun:lin(.98,.71,.43),frost:lin(.62,.7,.8),mire:lin(.3,.36,.26),ash:lin(.42,.3,.22)},BIOME_GROUND={amber:lin(.57,.28,.07),bloom:lin(.25,.13,.39),sun:lin(.85,.5,.23),frost:lin(.72,.76,.82),mire:lin(.26,.3,.2),ash:lin(.28,.2,.16)};
+const BIOME_FOG={storm:lin(.32,.51,.74),amber:lin(.94,.64,.28),bloom:lin(.48,.26,.68),sun:lin(.98,.71,.43),frost:lin(.62,.7,.8),mire:lin(.3,.36,.26),ash:lin(.42,.3,.22)},BIOME_GROUND={storm:lin(.21,.29,.44),amber:lin(.57,.28,.07),bloom:lin(.25,.13,.39),sun:lin(.85,.5,.23),frost:lin(.72,.76,.82),mire:lin(.26,.3,.2),ash:lin(.28,.2,.16)};
 // Sunlight through the air mass (Kasten–Young), normalised so the brightest channel is 1.
 const EXT=[.03,.075,.17];
 function sunTint(sy,out){const e=Math.max(-.5,Math.asin(clamp(sy,-1,1))/DEG),m=1/(Math.max(0,Math.sin(Math.max(e,0)*DEG))+.50572*Math.pow(Math.max(e,0)+6.07995,-1.6364)),r=Math.exp(-EXT[0]*m),g=Math.exp(-EXT[1]*m),b=Math.exp(-EXT[2]*m),k=Math.max(r,g,b);return out.setRGB(r/k,g/k,b/k);}
@@ -94,6 +94,13 @@ export function createAtmosphere(scene,settings={}){
     fogColor.multiplyScalar(1-v*.65);horizonColor.multiplyScalar(1-v*.61);
     atm.sunIntensity*=1-v*.69;
   }
+  if(biome?.storm>0){
+    const v=clamp(biome.storm);
+    zenithColor.lerp(tmp.setRGB(.011,.016,.073),v*.98);
+    skyColor.lerp(tmp.setRGB(.36,.44,.73),v*day*.84);
+    fogColor.multiplyScalar(1-v*.76);horizonColor.multiplyScalar(1-v*.74);
+    atm.sunIntensity*=1-v*.72;
+  }
   atm.exposure=.85+.15*day+.05*dusk;}
  // Sky dome: gradient + Mie halo + dusk band, sun and moon discs, twinkling stars and two lit cloud layers, hazed into the fog.
  const u={uTime:{value:0},uSun:{value:sunDirection},uMoon:{value:moonDirection},uZenith:{value:zenithColor},uHorizon:{value:horizonColor},uFog:{value:fogColor},uSunset:{value:sunsetColor},uSunColor:{value:new T.Color()},uMoonColor:{value:new T.Color()},uCloudLit:{value:new T.Color()},uCloudShade:{value:new T.Color()},uNight:{value:0},uCover:{value:atm.cloudCover}};
@@ -110,7 +117,7 @@ export function createAtmosphere(scene,settings={}){
  const lanterns=[];for(const [x,z]of [[-7,13],[7,13],[-11,-15],[11,-14],[-111,-93],[97,-120]]){const l=new T.PointLight(0xffc780,5,13,2);l.position.set(x,2.4,z);scene.add(l);lanterns.push(l);}
  light(12,null);
  atm.update=function(time,hour,cameraPosition,biome){if(!Number.isFinite(hour))hour=12;atm.hour=hour;light(hour,biome);const si=atm.sunIntensity,mi=atm.moonIntensity;
-  u.uTime.value=time;u.uNight.value=1-smooth(0,.6,atm.daylight);u.uCover.value=clamp(atm.cloudCover);u.uSunColor.value.copy(sunColor).multiplyScalar(si/3.2);u.uMoonColor.value.copy(moonColor).multiplyScalar(.35+mi*1.8);
+  u.uTime.value=time;u.uNight.value=1-smooth(0,.6,atm.daylight);u.uCover.value=clamp(atm.cloudCover+(biome?.storm||0)*.48);u.uSunColor.value.copy(sunColor).multiplyScalar(si/3.2);u.uMoonColor.value.copy(moonColor).multiplyScalar(.35+mi*1.8);
   u.uCloudLit.value.copy(sunColor).multiplyScalar(si*.3).add(tmp.copy(zenithColor).multiplyScalar(.25)).add(tmp.copy(horizonColor).multiplyScalar(.4)).add(tmp.copy(moonColor).multiplyScalar(mi*.2));
   u.uCloudShade.value.copy(horizonColor).multiplyScalar(.55).add(tmp.copy(zenithColor).multiplyScalar(.35)).add(tmp.copy(sunColor).multiplyScalar(si*.05)).add(tmp.copy(moonColor).multiplyScalar(mi*.06));
   sunUniforms.direction.value.copy(sunDirection);sunUniforms.color.value.copy(sunColor).multiplyScalar(si/3.2);

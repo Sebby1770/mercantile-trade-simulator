@@ -2,12 +2,13 @@ import * as T from '../vendor/three.module.js';
 import {ARCHETYPES,WEAPONS} from './rpg.js';
 import {BOSSES} from './bosses.js';
 import {mat,mesh,cube,orb,rod,gem,stone,beam,cone,hoop,batchRig,joint,sides,spike} from './sculpt.js';
+import {stormDrake,skyfork} from './storm-drake.js';
 import {wildEnemyModel,wildWeaponModel} from './wild-models.js';
 import {makeHero} from './heroes.js';
 import {sunGuard,stonebreaker,moonBow,emberStaff} from './armory.js';
 import {guardian, raider, revenant, fallenKnight} from './foes.js';
 export {mat,mesh,cube,orb,rod,beam} from './sculpt.js';
-export function weaponModel(id){const wild=wildWeaponModel(id);if(wild)return wild;const w=WEAPONS[id]||WEAPONS.sword,g=new T.Group(),steel=mat(w.color,.75),gold=mat(0xc7a967,.65),wood=mat(0x664530),leather=mat(0x413029);g.name=id;
+export function weaponModel(id){if(id==='skyfork')return skyfork();const wild=wildWeaponModel(id);if(wild)return wild;const w=WEAPONS[id]||WEAPONS.sword,g=new T.Group(),steel=mat(w.color,.75),gold=mat(0xc7a967,.65),wood=mat(0x664530),leather=mat(0x413029);g.name=id;
  if(['sword','dagger','greatsword','frostfang','riftblade'].includes(id)){const length={dagger:.6,greatsword:1.45,frostfang:1.15,riftblade:1.6}[id]||1.05,wide=id==='riftblade'?1.45:id==='frostfang'?1.12:1,frost=id==='frostfang',rift=id==='riftblade';rod(g,leather,0,.12,0,.042,.26);orb(g,rift?mat(0xc6a4ff,.2,2):gold,0,-.035,0,.07);cube(g,gold,0,.28,0,rift?.5:.35,.07,.095);const blade=new T.Shape();blade.moveTo(-.055*wide,0);blade.lineTo(-.065*wide,length-.2);blade.lineTo(0,length);blade.lineTo(.065*wide,length-.2);blade.lineTo(.055*wide,0);blade.closePath();const geo=new T.ExtrudeGeometry(blade,{depth:.025,bevelEnabled:true,bevelThickness:.009,bevelSize:.009,bevelSegments:1,steps:1});mesh(g,geo,frost?mat(0xbfe9ff,.55,.35):rift?mat(0x2b2536,.8):steel,0,.3,-.0125);cube(g,frost?mat(0xe6fbff,.3,1.6):rift?mat(0xc6a4ff,.2,1.9):mat(0xe6eff1,.9),0,.3+length*.4,.018,.015,length*.73,.008);
   // Legendary blades: Frostfang grows ice along its guard and edges; the Riftblade carries burning runes.
   if(id==='sword')sunGuard(g);
@@ -114,6 +115,7 @@ function hollowKing(){
   return g;
 }
 const BUILDERS={
+  stormdrake:stormDrake,
   wyrm,witch,colossus,hollowking:hollowKing,
   frostwolf:()=>wolfModel(true),wolf:()=>wolfModel(false),
   troll:guardian,sentinel:guardian,cinderbrute:guardian,

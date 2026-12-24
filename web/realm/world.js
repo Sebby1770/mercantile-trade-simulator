@@ -9,12 +9,8 @@ import {treeKit,createGrassField} from './flora.js';
 import {BOSSES} from './bosses.js';
 import {FRONTIERS,TRAILS,FRONTIER_STONES,FRONTIER_SPOTS,frontierWeights,relief} from './frontiers.js';
 import {buildWilds} from './wilds.js';
-export const TOWNS = [
- {id:'eldermere',name:'Eldermere',tag:'THE MARKET TOWN',x:0,z:0,color:0xa15036},
- {id:'mossbrook',name:'Mossbrook',tag:'THE HARVEST HAMLET',x:-100,z:-78,color:0x897744},
- {id:'ironhold',name:'Ironhold',tag:'THE KING’S FRONTIER',x:108,z:-105,color:0x4c6570},
- {id:'frostwatch',name:'Frostwatch',tag:'THE NORTHERN OUTPOST',x:-8,z:-205,color:0x5b6f86}
-];
+import {TOWNS} from './towns.js';
+export {TOWNS};
 // The northern wards extend beyond the old market squares.
 export function insideKeep(x,z){
  return TOWNS.some(t=>{
@@ -60,10 +56,11 @@ export function heightAt(x,z){const r=Math.sqrt(x*x+z*z),m=Math.max(Math.abs(x),
   if(c>0)h+=smooth(-172,-205,z)*c*(1.7*Math.sin(x*.047+1.3)*Math.cos(z*.058)+1.1*Math.sin(x*.021-z*.033+.4));}
  else if(x<-98&&x>-258&&z>40&&z<200){const d=Math.hypot(x-MIRE.x,z-MIRE.z);if(d<78)h-=.35*smooth(78,56,d);}
  else if(x>132&&z>-115&&z<45){const d=Math.hypot(x-ASH.x,z-ASH.z);if(d<78){let f=1;for(const p of LAVA){const q=Math.hypot(x-p.x,z-p.z);if(q<p.r+5)f=Math.min(f,smooth(p.r+.5,p.r+5,q));}h+=smooth(78,56,d)*(.5+.4*f*Math.sin(x*.23+z*.07)*Math.sin(z*.19-x*.05));}}
+ if(x>109&&z< -110)h+=smooth(75,32,Math.hypot(x-184,z+185))*(9-h);
  return h+relief(x,z);}
 const onBridge=(z,pad)=>{for(const b of BRIDGES)if(Math.abs(z-b)<pad)return b;return null;};
 export function surfaceAt(x,z){if(Math.abs(x-RIVER.x)<7.6){const b=onBridge(z,3.6);if(b!==null)return heightAt(RIVER.x,b)+.55;}return heightAt(x,z);}
-function weights(x,z,o){o.frost=smooth(-170,-200,z);o.mire=smooth(78,56,Math.hypot(x-MIRE.x,z-MIRE.z));o.ash=smooth(78,56,Math.hypot(x-ASH.x,z-ASH.z));return frontierWeights(x,z,o);}
+function weights(x,z,o){o.frost=smooth(-170,-200,z);o.mire=smooth(78,56,Math.hypot(x-MIRE.x,z-MIRE.z));o.ash=smooth(78,56,Math.hypot(x-ASH.x,z-ASH.z));frontierWeights(x,z,o);o.frost*=1-o.storm;return o;}
 export const biomeAt=(x,z)=>weights(x,z,{frost:0,mire:0,ash:0});
 export function terrainAt(x,z){if(Math.hypot(x-TARN.x,z-TARN.z)<TARN.radius)return'ice';for(const p of POOLS)if(Math.abs(x-p.x)<p.r&&Math.abs(z-p.z)<p.r&&Math.hypot(x-p.x,z-p.z)<p.r)return p.kind;return null;}
 let random=seeded();
@@ -99,11 +96,11 @@ export function createWorld(scene,{textures={},settings={quality:'low'}}={}){wor
  const lava=glowing(0xff6a22,0xff4a10,1.6,.55),crystal=glowing(0xbfe9ff,0x6fc6ff,.7,.2,.1),rune=glowing(0x9fe8f0,0x49d6e8,1.1),teal=glowing(0x6fe3cc,0x3fd8b8,.8),hexLight=glowing(0xa8ff8a,0x6cff3c,1.3);
  const ice=new T.MeshStandardMaterial({color:0xcfe8f3,roughness:.12,metalness:.08}),bog=new T.MeshStandardMaterial({color:0x1e2a1f,roughness:.06,metalness:.25}),obsidian=new T.MeshStandardMaterial({color:0x16131a,roughness:.18,metalness:.3});
  // The ground is a real undulating mesh; paths and feet share the same height function. Biome weights tint it.
- const groundG=new T.PlaneGeometry(760,760,380,190);groundG.rotateX(-Math.PI/2);groundG.translate(1,0,0);const a=groundG.attributes.position,colors=new Float32Array(a.count*3),biome=new Float32Array(a.count*3),frontier=new Float32Array(a.count*3),w={frost:0,mire:0,ash:0},c=new T.Color();
+ const groundG=new T.PlaneGeometry(760,760,380,190);groundG.rotateX(-Math.PI/2);groundG.translate(1,0,0);const a=groundG.attributes.position,colors=new Float32Array(a.count*3),biome=new Float32Array(a.count*3),frontier=new Float32Array(a.count*4),w={frost:0,mire:0,ash:0},c=new T.Color();
  const amberC=new T.Color(0xc58836),bloomC=new T.Color(0x66558c),sunC=new T.Color(0xe4ae6b);
  const greens=[0x657b3e,0x6a8042,0x718849,0x62783d].map(v=>new T.Color(v)),snowC=new T.Color(0xe6ecef),frostC=new T.Color(0xcfdbe4),marshC=new T.Color(0x4f5a3a),ashC=new T.Color(0x2b2724);
- for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,Math.abs(x-RIVER.x)<6.5&&z>RIVER.north+2?-1.6:heightAt(x,z));weights(x,z,w);c.copy(greens[Math.floor(random()*4)]).lerp(marshC,w.mire*.85).lerp(ashC,w.ash*.9).lerp(random()<.3?frostC:snowC,w.frost*.92).lerp(amberC,w.amber).lerp(bloomC,w.bloom).lerp(sunC,w.sun);frontier.set([w.amber,w.bloom,w.sun],i*3);colors.set([c.r,c.g,c.b],i*3);biome.set([w.frost,w.mire,w.ash],i*3);}
- groundG.setAttribute('frontier',new T.BufferAttribute(frontier,3));groundG.setAttribute('color',new T.BufferAttribute(colors,3));groundG.setAttribute('biome',new T.BufferAttribute(biome,3));groundG.computeVertexNormals();const ground=new T.Mesh(groundG,textures.grass?terrainMaterial(textures.grass):new T.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;root.add(ground);
+ for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,Math.abs(x-RIVER.x)<6.5&&z>RIVER.north+2?-1.6:heightAt(x,z));weights(x,z,w);c.copy(greens[Math.floor(random()*4)]).lerp(marshC,w.mire*.85).lerp(ashC,w.ash*.9).lerp(random()<.3?frostC:snowC,w.frost*.92).lerp(amberC,w.amber).lerp(bloomC,w.bloom).lerp(sunC,w.sun);frontier.set([w.amber,w.bloom,w.sun,w.storm],i*4);colors.set([c.r,c.g,c.b],i*3);biome.set([w.frost,w.mire,w.ash],i*3);}
+ groundG.setAttribute('frontier',new T.BufferAttribute(frontier,4));groundG.setAttribute('color',new T.BufferAttribute(colors,3));groundG.setAttribute('biome',new T.BufferAttribute(biome,3));groundG.computeVertexNormals();const ground=new T.Mesh(groundG,textures.grass?terrainMaterial(textures.grass):new T.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;root.add(ground);
  // Road segments pitch with the slope so they lie on the hills; the river gap is left to the bridges.
  function road(points,width=4.4,color=0xb5a17a){for(let i=1;i<points.length;i++){const [ax,az]=points[i-1],[bx,bz]=points[i],length=Math.hypot(bx-ax,bz-az),steps=Math.ceil(length/2),seg=length/steps,yaw=Math.atan2(bx-ax,bz-az);for(let j=0;j<steps;j++){const x0=ax+(bx-ax)*j/steps,z0=az+(bz-az)*j/steps,x1=ax+(bx-ax)*(j+1)/steps,z1=az+(bz-az)*(j+1)/steps,x=(x0+x1)/2,z=(z0+z1)/2;if(z>RIVER.north&&Math.abs(x-RIVER.x)<7.2)continue;const h0=heightAt(x0,z0),h1=heightAt(x1,z1);const m=box(root,color,x,(h0+h1)/2+.02,z,width,.08,Math.hypot(seg,h1-h0)+.15);m.rotation.set(-Math.atan2(h1-h0,seg),yaw,0,'YXZ');m.castShadow=false;}}}
  for(const r of ROADS)road(r);
@@ -127,11 +124,11 @@ export function createWorld(scene,{textures={},settings={quality:'low'}}={}){wor
  function burnt(x,z,s){const g=placed(x,z,random()*6),hh=(random()<.35?1.2:2.6+random()*1.8)*s;cylinder(g,charcoal,0,hh/2,0,.18*s,hh);if(hh>2)beam(g,charcoal,[0,hh*.7,0],[.8*s,hh*.7+.9*s,.2*s],.06*s);if(s>.6)obstacle(x,z,.4*s,.4*s);}
  // Trees fill the world; each biome grows its own kind and roads, towns, lairs and pools stay open.
  let planted=0;for(let i=0;i<2300&&planted<1100;i++){const x=(random()-.5)*580,z=(random()-.5)*580;if((Math.abs(x-RIVER.x)<10&&z>RIVER.north-6)||Math.hypot(x-TARN.x,z-TARN.z)<TARN.radius+6||TOWNS.some(t=>Math.hypot(x-t.x,z-t.z)<34)||insideKeep(x,z)||nearRoad(x,z)||!clearOf(x,z)||POOLS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+2))continue;
-  weights(x,z,w);const s=.7+random()*.8;if(w.amber>.3||w.bloom>.3||w.sun>.15||(w.ash>.2&&random()<w.ash*.8))continue;planted++;
+  weights(x,z,w);const s=.7+random()*.8;if(w.storm>.15||w.amber>.3||w.bloom>.3||w.sun>.15||(w.ash>.2&&random()<w.ash*.8))continue;planted++;
   if(w.frost>.5)snowPine(x,z,s);else if(w.mire>.45)(random()<.55?deadTree:swampTree)(x,z,s);else if(w.ash>.45)burnt(x,z,s);else tree(x,z,s,z<-105||random()<.24);}
  for(const [x,z,s] of [[-9,22,1.2],[12,23,1.1],[-34,-10,1.4],[28,-21,1.3],[-19,30,.8],[23,35,.9],[-112,-65,1.1],[-69,-89,1.5],[80,-88,.9]])tree(x,z,s);
  // Modest grass clumps and flowers are instanced with the rest of the static world; reeds in the fen.
- for(let i=0;i<4400;i++){const x=(random()-.5)*570,z=(random()-.5)*570;if(Math.abs(x-RIVER.x)<7||nearRoad(x,z,-1)||TOWNS.some(t=>Math.hypot(x-t.x,z-t.z)<32)||insideKeep(x,z))continue;weights(x,z,w);if(w.frost>.4||w.ash>.4||w.sun>.1||w.amber>.45||w.bloom>.45||POOLS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+.4))continue;const y=heightAt(x,z),fen=w.mire>.5;const m=piece(root,coneG,fen?reed:[0x536f36,0x819348,0x8a9852][i%3],x,y+(fen?.45:.25),z,fen?.06:.09,fen?.9+random()*.6:.5+random()*.3,fen?.06:.14);m.rotation.z=(random()-.5)*.4;if(i%5===0&&!fen)sphere(root,[0xc6b05e,0xe0d7b0,0xa097ae][i%3],x,y+.5,z,.085);}
+ for(let i=0;i<4400;i++){const x=(random()-.5)*570,z=(random()-.5)*570;if(Math.abs(x-RIVER.x)<7||nearRoad(x,z,-1)||TOWNS.some(t=>Math.hypot(x-t.x,z-t.z)<32)||insideKeep(x,z))continue;weights(x,z,w);if(w.storm>.2||w.frost>.4||w.ash>.4||w.sun>.1||w.amber>.45||w.bloom>.45||POOLS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+.4))continue;const y=heightAt(x,z),fen=w.mire>.5;const m=piece(root,coneG,fen?reed:[0x536f36,0x819348,0x8a9852][i%3],x,y+(fen?.45:.25),z,fen?.06:.09,fen?.9+random()*.6:.5+random()*.3,fen?.06:.14);m.rotation.z=(random()-.5)*.4;if(i%5===0&&!fen)sphere(root,[0xc6b05e,0xe0d7b0,0xa097ae][i%3],x,y+.5,z,.085);}
  function barrel(g,x,z){cylinder(g,lightwood,x,.43,z,.35,.82);for(const y of [.16,.64])cylinder(g,0x535b50,x,y,z,.365,.07);}
  function crate(g,x,z,s=.7){box(g,lightwood,x,s/2,z,s,s,s);for(const xx of [x-s*.4,x+s*.4])box(g,wood,xx,s/2,z+s*.51,.06,s,.04);}
  function table(g,x,z,w=2){box(g,lightwood,x,.95,z,w,.14,.8);for(const xx of [x-w*.39,x+w*.39])for(const zz of [z-.26,z+.26])box(g,wood,xx,.45,zz,.11,.9,.11);}
@@ -205,7 +202,7 @@ export function createWorld(scene,{textures={},settings={quality:'low'}}={}){wor
  // Small stone circle in the western woodland: the Hollow King's court.
  for(let i=0;i<9;i++){const theta=i/9*Math.PI*2,x=-64+Math.cos(theta)*5,z=-134+Math.sin(theta)*5;const m=piece(root,rockG,rock,x,heightAt(x,z)+1.6,z,.65,2,.55);m.rotation.z=(random()-.5)*.2;obstacle(x,z,1,1);}
  // North: snow-dusted boulders, a barrow mound and the Wyrm's glacier lair ringed by glowing ice.
- for(let i=0,n=0;i<260&&n<70;i++){const x=(random()-.5)*570,z=-195-random()*92;if(Math.abs(x-RIVER.x)<9||Math.hypot(x-TARN.x,z-TARN.z)<TARN.radius+5||Math.hypot(x-fw.x,z-fw.z)<34||insideKeep(x,z)||nearRoad(x,z,-.5)||!clearOf(x,z))continue;n++;const s=.6+random()*1.8,m=piece(root,rockG,snow,x,heightAt(x,z)+s*.2,z,s,s*.6,s*.85);m.rotation.y=random()*3;if(s>1.2)obstacle(x,z,s*1.3,s*1.3);}
+ for(let i=0,n=0;i<260&&n<70;i++){const x=(random()-.5)*570,z=-195-random()*92;if(Math.hypot(x-184,z+185)<70||Math.abs(x-RIVER.x)<9||Math.hypot(x-TARN.x,z-TARN.z)<TARN.radius+5||Math.hypot(x-fw.x,z-fw.z)<34||insideKeep(x,z)||nearRoad(x,z,-.5)||!clearOf(x,z))continue;n++;const s=.6+random()*1.8,m=piece(root,rockG,snow,x,heightAt(x,z)+s*.2,z,s,s*.6,s*.85);m.rotation.y=random()*3;if(s>1.2)obstacle(x,z,s*1.3,s*1.3);}
  {const g=placed(-100,-243);sphere(g,snow,0,-.5,0,7,2.6,5);box(g,0x323c32,0,.6,4.6,1.4,1.5,.4);for(const s of [-1,1]){piece(g,rockG,rock,s*1.2,1.1,4.8,.45,1.4,.4);piece(g,rockG,rock,s*3.6,.9,5.6,.5,1.1,.45);}box(g,rock,0,1.55,4.8,3,.4,.6);obstacle(-100,-243,11,7);}
  for(let i=0;i<44;i++){const t=i/44*Math.PI*2+random()*.05,r=FROST.arena+1+random()*3,x=FROST.x+Math.cos(t)*r,z=FROST.z+Math.sin(t)*r;if(nearRoad(x,z,-.5)||WAYSTONES.some(v=>Math.hypot(x-v.x,z-v.z)<5))continue;const s=.5+random()*.6,hh=2.4+random()*3.6,m=piece(root,octaG,crystal,x,heightAt(x,z)+hh*.42,z,s,hh,s*.8);m.rotation.set((random()-.5)*.35,random()*3,(random()-.5)*.35);if(s>.7)obstacle(x,z,s*1.2,s*1.2);if(i%3===0){const q=piece(root,octaG,crystal,x+Math.cos(t)*1.3,heightAt(x,z)+.4,z+Math.sin(t)*1.3,.3,1.2,.3);q.rotation.z=.5;}}
  {const g=placed(FROST.x+11,FROST.z+7,.7);beam(g,bone,[0,.4,-4.8],[0,1.9,3.6],.17);for(let i=0;i<7;i++){const zz=-3.2+i*1.05,hh=1.1+Math.sin(i/6*Math.PI)*.7+i*.1;for(const s of [-1,1]){beam(g,bone,[0,hh,zz],[s*1.9,hh+.6,zz+.2],.09);beam(g,bone,[s*1.9,hh+.6,zz+.2],[s*2.5,-.1,zz+.5],.08);}}sphere(g,bone,0,.7,5.1,.8,.55,1.15);for(const s of [-1,1])piece(g,coneG,bone,s*.5,1.2,4.7,.13,.95,.13).rotation.x=-.7;for(let i=0;i<6;i++){const q=piece(g,octaG,ice,(random()-.5)*5,.3,(random()-.5)*8,.35,.9+random()*.8,.3);q.rotation.z=(random()-.5)*.8;}}
@@ -253,7 +250,7 @@ export function createWorld(scene,{textures={},settings={quality:'low'}}={}){wor
   allowed(x,z){
    if(Math.abs(x-RIVER.x)<7||z< -175||TOWNS.some(t=>(t.x-x)**2+(t.z-z)**2<27**2)||insideKeep(x,z))return false;
    weights(x,z,w);
-   return w.ash<.3&&w.sun<.25&&!terrainAt(x,z)&&!nearRoad(x,z,-2.55);
+   return w.storm<.25&&w.ash<.3&&w.sun<.25&&!terrainAt(x,z)&&!nearRoad(x,z,-2.55);
   },
   tint(x,z){return w.bloom>.45?starGrass:w.amber>.45?autumnGrass:null;}
  };
