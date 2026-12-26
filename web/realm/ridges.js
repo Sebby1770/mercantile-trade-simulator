@@ -12,8 +12,9 @@ export function ridges(limit,random) {
     for(let i=0;i<=rows;i++){
       const t=i/rows, crag=Math.sin(a*65+t*6)*5+random()*8;
       const h=i===0?-1:12+Math.pow(t,1.32)*(peak+16)+crag*1.5;
-      const r=edge+i*6+t*(crag*.8+Math.sin(a*16)*10);
-      positions.push(x*r,h,z*r);
+      const bay=T.MathUtils.smoothstep(-x*edge,160,218)*T.MathUtils.smoothstep(-z*edge,132,194);
+      const r=edge+bay*91+i*6+t*(crag*.8+Math.sin(a*16)*10);
+      positions.push(x*r,h*(1-bay*.52),z*r);
       shade.set(z<-.38?0x6a7789:0x607265).multiplyScalar(.78+random()*.34);
       shade.lerp(snow,T.MathUtils.smoothstep(h+crag,z<-.38?37:69,z<-.38?64:102));
       colors.push(shade.r,shade.g,shade.b);

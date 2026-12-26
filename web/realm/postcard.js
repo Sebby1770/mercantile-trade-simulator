@@ -45,14 +45,14 @@ export function createPostcard({camera,renderer,render,world,close}) {
       // Shorten the sight line at walls. Raise the camera in narrow alleys
       // to avoid backing into the rider when the wall is very close.
       for(let d=.25;d<horizontal+.11;d+=.11){
-        if(blocksAt(x+dx*d,z+dz*d,world.colliders,.19)){
+        if(!saved.sailing&&blocksAt(x+dx*d,z+dz*d,world.colliders,.19)){
           horizontal=Math.max(.16,d-.16);
           break;
         }
       }
       const cx=x+dx*horizontal,cz=z+dz*horizontal;
       const lift=horizontal<wanted&&horizontal<2?Math.sqrt(4-horizontal*horizontal)+.28*(2-horizontal):-1.25;
-      const cy=Math.max(surfaceAt(cx,cz)+.35,y+requested*Math.sin(pitch),y+lift);
+      const cy=Math.max(saved.sailing?.18:surfaceAt(cx,cz)+.35,y+requested*Math.sin(pitch),y+lift);
       camera.position.set(cx,cy,cz);
       camera.rotation.set(-Math.atan2(cy-y,horizontal),yaw,0,'YXZ');
       el('.pc-distance output').textContent=Math.hypot(horizontal,cy-y).toFixed(1)+' m';
@@ -70,7 +70,7 @@ export function createPostcard({camera,renderer,render,world,close}) {
   function resetView(){
     yaw=saved.yaw;
     pitch=riding?.145:saved.pitch;
-    distance.value=view.clientWidth<680?8.1:6.8;
+    distance.value=saved.sailing?10.6:view.clientWidth<680?8.1:6.8;
     fov.value=riding?49:saved.fov;
     redraw();
   }
@@ -179,7 +179,7 @@ export function createPostcard({camera,renderer,render,world,close}) {
     saved={
       eye:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov,
       yaw:camera.rotation.y,pitch:camera.rotation.x,day:state.day,
-      center:{x,y:surfaceAt(x,z)+1.55,z},
+      sailing:state.coast.sailing,center:{x,y:state.coast.sailing?1.72:surfaceAt(x,z)+1.55,z},
       visibility:camera.children.map(child=>[child,child.visible])
     };
     for(const [child] of saved.visibility)child.visible=false;

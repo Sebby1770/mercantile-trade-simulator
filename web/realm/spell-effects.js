@@ -60,7 +60,7 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
  const ground=(x,z,dy=.08)=>({x,y:surfaceAt(x,z)+dy,z}),P=(e,dy=0)=>({x:e.x,y:(Number.isFinite(e.y)?e.y:surfaceAt(e.x,e.z))+dy,z:e.z}),V=p=>new T.Vector3(p.x,Number.isFinite(p.y)?p.y:surfaceAt(p.x,p.z)+1,p.z);
  const styleBurst=key=>key==='frost'?'ice':key==='cinder'?'ember':'spark';
  function mesh(parent,geo,material){const m=new T.Mesh(geo,material);parent.add(m);return m;}
- function disposeObject(object){object.removeFromParent();const geos=new Set(),materials=new Set();object.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))geos.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geos)g.dispose();for(const m of materials)m.dispose();}
+ function disposeObject(object){object.removeFromParent();const geos=new Set(),materials=new Set();object.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!shared.has(o.geometry))geos.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geos)g.dispose();for(const m of materials)m.dispose();}
  // fade: true keeps the original flat envelope; 'base' scales each material's own opacity; false leaves it to animate.
  function add(object,duration,animate=()=>{},fade=true){root.add(object);effects.push({object,duration,remaining:duration,animate,fade});while(effects.length>48)disposeObject(effects.shift().object);return object;}
  function rgb(color){let c=colorCache.get(color);if(!c){if(colorCache.size>96)colorCache.clear();const k=new T.Color(color);c=[k.r,k.g,k.b];colorCache.set(color,c);}return c;}
@@ -144,14 +144,23 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
  function bossDash(e){if(!has(e.from)||!has(e.to))return;const a=V(e.from),b=V(e.to),col=e.color??0xc6a4ff,len=Math.hypot(b.x-a.x,b.z-a.z);if(len<.05)return;const y0=surfaceAt(a.x,a.z),g=new T.Group();g.position.set(a.x,y0,a.z);g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);const m=mat(col,.5);m.vertexColors=true;mesh(g,groundGeometry({shape:'line',x:a.x,z:a.z,yaw:g.rotation.y,length:len,width:2},y0,.06,true),m);add(g,.9,()=>{},'base');const n=Math.min(70,Math.ceil(len*2.5));for(let i=0;i<n;i++){const t=i/Math.max(1,n-1),x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=surfaceAt(x,z);particle({x:x+(Math.random()-.5)*.8,y:y+.2+Math.random()*1.6,z:z+(Math.random()-.5)*.8},col,{life:.3+t*.5,size:.26,vy:.5,drag:1});if(i%3===0)particle({x,y:y+.1,z},0xb8a88c,{vx:(Math.random()-.5)*2,vz:(Math.random()-.5)*2,vy:1,life:.6,size:.3,drag:2});}burst(b,col,40,4);ripple({x:b.x,y:surfaceAt(b.x,b.z)+.08,z:b.z},3.5,col,.5);}
  function bossDefeat(e){const p=ground(e.x,e.z,0),c=P(e,1.5),col=e.color??0xfff0c0;column(p,3,70,col,5);rune({...p,y:p.y+.1},7,col,4.5);shockwave(c,24,col,1.8);burst(c,col,260,12,'ember');burst(c,0xfff4d8,140,6);let timer=0;add(new T.Group(),4.2,(age,dt)=>{timer+=dt;if(timer>.05){timer=0;for(let i=0;i<qn(6);i++){const a=Math.random()*Math.PI*2,r=Math.random()*2.6;particle({x:p.x+Math.cos(a)*r,y:p.y+Math.random()*3,z:p.z+Math.sin(a)*r},i%2?col:0xfff4d8,{vy:3+Math.random()*4,life:1.4,size:.3,drag:.2});}}},false);}
  // Pieces fall onto rain circles when combat names the attack (optional field); they land exactly at resolve.
- function faller(g,e){const col=e.style==='cinder'?0xff7a2a:e.style==='hollow'?0xc6a4ff:0xd8f5ff,m=mesh(g,e.style==='cinder'?sphere:crystal,e.style==='cinder'?mat(col,.9):mat(col,.85));if(e.style==='cinder')m.scale.setScalar(.55);else m.scale.set(.25,.9,.25);m.position.y=22;return m;}
+ function faller(g,e){
+  if(e.attack==='pearl'){
+   const pearl=mesh(g,sphere,new T.MeshStandardMaterial({color:0xfff0c1,emissive:0x3afacc,emissiveIntensity:.51,roughness:.2}));
+   pearl.scale.setScalar(.72);
+   const rim=mesh(pearl,torusGeometry,mat(0x59f1ce,.9));
+   rim.rotation.x=1.3;rim.scale.setScalar(1.3);
+   pearl.position.y=22;
+   return pearl;
+  }
+  const col=e.style==='cinder'?0xff7a2a:e.style==='hollow'?0xc6a4ff:0xd8f5ff,m=mesh(g,e.style==='cinder'?sphere:crystal,e.style==='cinder'?mat(col,.9):mat(col,.85));if(e.style==='cinder')m.scale.setScalar(.55);else m.scale.set(.25,.9,.25);m.position.y=22;return m;}
  function addHazard(e){
   const old=hazards.get(e.id);if(old){disposeObject(old.group);hazards.delete(e.id);}while(hazards.size>=24){let id=null,best=Infinity;for(const [k,h]of hazards){const v=h.mode==='wait'?h.remaining:-9;if(v<best){best=v;id=k;}}disposeObject(hazards.get(id).group);hazards.delete(id);}
   const R=Math.max(.1,num(e.radius)),y0=num(e.y,surfaceAt(e.x,e.z)),h={...e,yaw:num(e.yaw),radius:R},g=new T.Group();g.position.set(e.x,y0,e.z);g.rotation.y=h.yaw;
   const u={color:{value:new T.Color(e.unblockable?UNBLOCKABLE:RED)},tint:{value:new T.Color(BOSSES[e.style]?.color??e.color??RED)},progress:{value:0},time:{value:time},pulse:{value:e.unblockable?16:6},shape:{value:SHAPES[e.shape]??0},radius:{value:R},inner:{value:clamp(num(e.inner),0,R)},angle:{value:num(e.angle,.5)},len:{value:Math.max(.1,num(e.length))},width:{value:Math.max(.1,num(e.width))},alpha:{value:1},flash:{value:0}};
   const material=new T.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:HAZARD_FS,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false});
   const surface=mesh(g,groundGeometry(h,y0,.07),material);surface.renderOrder=2;root.add(g);
-  hazards.set(e.id,{group:g,u,total:Math.max(.05,num(e.duration,1)),remaining:Math.max(.05,num(e.duration,1)),mode:'wait',t:0,span:1,fall:isRain(e)?faller(g,e):null,style:e.style,trail:0,x:e.x,y:y0,z:e.z});
+  hazards.set(e.id,{group:g,u,total:Math.max(.05,num(e.duration,1)),remaining:Math.max(.05,num(e.duration,1)),mode:'wait',t:0,span:1,fall:isRain(e)||e.attack==='pearl'&&e.shape==='circle'?faller(g,e):null,style:e.style,trail:0,x:e.x,y:y0,z:e.z});
  }
  function endHazard(id,mode,span){const h=hazards.get(id);if(h&&h.mode==='wait'){h.mode=mode;h.t=h.span=span;if(h.fall)h.fall.visible=false;}}
  function scatter(h,n){const out=[],c=Math.cos(h.yaw),s=Math.sin(h.yaw),R=h.radius,L=Math.max(.1,num(h.length)),W=Math.max(.1,num(h.width));for(let k=0;k<n*10&&out.length<n;k++){const lx=h.shape==='line'?(Math.random()-.5)*W:(Math.random()*2-1)*R,lz=h.shape==='line'?Math.random()*L:(Math.random()*2-1)*R,p={x:h.x+lx*c+lz*s,z:h.z-lx*s+lz*c};if(inHazard(h,p,0)){p.y=surfaceAt(p.x,p.z);out.push(p);}}return out;}
@@ -189,6 +198,38 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
    }
   }
  }
+ // Water fans out from Marrox, then runs back across the whole island
+ // during king tide. The crest follows the bounds of the warning ring.
+ function breaker(h,c,col,pts){
+  for(const p of pts)for(let i=0;i<qn(5);i++)particle(p,i%2?col:0xe5fffc,{
+   vx:(Math.random()-.5)*2,vz:(Math.random()-.5)*2,vy:2+Math.random()*4,gravity:11,life:.72,size:.23
+  });
+  if(h.shape==='line'||h.shape==='cone')return;
+  const inward=h.attack==='kingtide'&&h.inner>0;
+  const g=new T.Group(),n=low()?48:96;
+  g.position.set(c.x,c.y,c.z);
+  const wall=mesh(g,new T.CylinderGeometry(1.01,.98,1,n,1,true).translate(0,.5,0),dark(0x178fa7,.46));
+  const crest=mesh(g,new T.TorusGeometry(1,.012,5,n),mat(0xceffef,.79));
+  crest.rotation.x=Math.PI/2;
+  const trail=mesh(g,ringGeometry,mat(col,.6));trail.rotation.x=-Math.PI/2;
+  let spray=0;
+  add(g,.62,(age,dt)=>{
+   const r=h.inner+(h.radius-h.inner)*(inward?1-age:age);
+   const height=.11+Math.sin(age*Math.PI)*.74;
+   wall.scale.set(r,height,r);crest.position.y=height;
+   crest.scale.set(r,r,7);trail.scale.setScalar(r+.2);
+   spray+=dt;
+   if(spray>.056){
+    spray=0;
+    const count=qn(Math.ceil(r*1.9));
+    for(let i=0;i<count;i++){
+     const a=(i+Math.random())*6.283/count;
+     particle({x:c.x+r*Math.sin(a),y:c.y+height,z:c.z+r*Math.cos(a)},i%2?col:0xffffff,
+      {vy:1+Math.random()*2,gravity:9,life:.43,size:.21+Math.random()*.24});
+    }
+   }
+  },'base');
+ }
  function resolveImpact(e){
   const h={...e,yaw:num(e.yaw),radius:Math.max(.1,num(e.radius)),inner:num(e.inner),angle:num(e.angle,.5)},R=h.radius,area=e.shape==='line'?num(e.length)*num(e.width):e.shape==='ring'?Math.PI*(R*R-h.inner*h.inner):e.shape==='cone'?R*R*h.angle:Math.PI*R*R;
   const pts=scatter(h,clamp(Math.round(area/5),4,14)),c={x:e.x,y:num(e.y,surfaceAt(e.x,e.z))+.1,z:e.z},col=BOSSES[e.style]?.color??e.color??RED,round=e.shape==='circle'||e.shape==='ring'||e.shape==='pool';
@@ -206,8 +247,9 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
    for(const p of pts)burst(p,i2(p)?0xffcf77:col,8,4,'spark');
    if(round)shockwave(c,R,col,.5);
   }else if(e.style==='storm')stormImpact(h,c,col);
+  else if(e.style==='tide')breaker(h,c,col,pts);
   else for(const p of pts)burst({x:p.x,y:p.y+.2,z:p.z},col,8,3);
-  if(e.unblockable&&e.style!=='storm')shockwave(c,Math.min(Math.max(R,4),16),UNBLOCKABLE,.55);
+  if(e.unblockable&&e.style!=='storm'&&e.style!=='tide')shockwave(c,Math.min(Math.max(R,4),16),UNBLOCKABLE,.55);
   const hz=hazards.get(e.id);if(hz?.fall&&e.style)burst({x:e.x,y:c.y+.3,z:e.z},col,24,4,styleBurst(e.style));
  }
  function addPool(e){
@@ -226,9 +268,49 @@ void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q),a;
  function venom(e){const col=e.color??0x9bd45a,R=e.radius||5,g=new T.Group();g.position.set(e.x,surfaceAt(e.x,e.z)+.06,e.z);const disc=mesh(g,groundGeometry({shape:'circle',x:e.x,z:e.z,radius:R},surfaceAt(e.x,e.z),.06,true),mat(0x4d6b22,.35));disc.material.vertexColors=true;let timer=0;add(g,e.duration||6,(age,dt)=>{timer+=dt;if(timer>.06){timer=0;for(let i=0;i<(settings.quality==='low'?3:7);i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*R,x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r;particle({x,y:surfaceAt(x,z)+.2+Math.random()*1.4,z},Math.random()<.4?0xc9f07a:col,{vx:(Math.random()-.5)*.6,vz:(Math.random()-.5)*.6,vy:.35,life:1.4+Math.random(),size:.7+Math.random()*.6,drag:.4});}}});}
  function battlecry(e){const col=e.color??0xffc56b;shockwave({...e,y:e.y+.6},e.radius||7,col,.6);ripple({...e,y:e.y+.1},e.radius||7,col,.7);rune(e,2.2,col,1);burst({...e,y:e.y+1.4},col,40,5);}
  function stoneskin(e){const col=e.color??0xc2a98a;rune(e,1.8,col,1.2,{rise:.6});for(let i=0;i<24;i++){const a=i/24*Math.PI*2;particle({x:e.x+Math.cos(a)*1.4,y:e.y+.2,z:e.z+Math.sin(a)*1.4},i%3?col:0x8a7a63,{vx:-Math.cos(a)*1.6,vz:-Math.sin(a)*1.6,vy:2.4,life:.7,size:.24,gravity:3});}}
+ // A spectral copy leaves the wielder's hand. The chain unspools along
+ // the same segment combat tested for walls, then reels back on impact.
+ function castAnchor(e){
+  const start=V(e.from),end=V(e.to),d=start.distanceTo(end);
+  if(d<.2)return;
+  const g=new T.Group(),axe=new T.Group();
+  g.position.copy(start);g.lookAt(end);g.add(axe);
+  const color=dark(e.color,.85),white=dark(0xe2fffa,.9);
+  const shank=mesh(axe,cylinder,color);
+  shank.position.y=-.44;shank.scale.set(.062,1.12,.062);
+  const ring=mesh(axe,torusGeometry,white);ring.position.y=.85;ring.scale.setScalar(.22);
+  const bow=mesh(axe,new T.TorusGeometry(.67,.072,6,28,Math.PI),white);
+  bow.rotation.z=Math.PI;bow.position.y=.24;
+  for(const side of [-1,1]){
+   const tooth=mesh(axe,spike,color);tooth.position.set(.66*side,.18,0);
+   tooth.rotation.z=side*.49;tooth.scale.set(.19,.4,.19);
+  }
+  const count=Math.ceil(d/.24),link=new T.Object3D();
+  const chain=new T.InstancedMesh(new T.TorusGeometry(.082,.018,4,8),white,count);
+  g.add(chain);
+  link.scale.set(1.57,1,1);
+  for(let i=0;i<count;i++){
+   link.rotation.set(i%2?.8:-.8,Math.PI/2,0);link.position.z=(i+1)*.24;
+   link.updateMatrix();chain.setMatrixAt(i,link.matrix);
+  }
+  chain.computeBoundingSphere();
+  add(g,e.duration,age=>{
+   const t=age<.5?age*2:2-age*2;
+   axe.position.z=t*d;
+   axe.rotation.z=settings.reducedMotion?0:t*Math.PI*2;
+   axe.scale.setScalar(Math.min(1,t*3));
+   chain.count=Math.floor(t*d/.24);
+  },'base');
+ }
  function emit(e){
   if(!e||typeof e!=='object')return;
   if(e.type==='clear'){clear();return;}
+  if(e.type==='anchor'){if(has(e.from)&&has(e.to))castAnchor(e);return;}
+  if(e.type==='shell-break'){
+   burst(e,e.color,72,5,'ice');burst(e,0xffde85,42,4);
+   shockwave(e,3.4,e.color,.55);
+   return;
+  }
   if(e.type==='cast'){rune({x:e.x,y:surfaceAt(e.x,e.z)+.1,z:e.z},.8,e.color,.65);return;}
   if(e.type==='lightning'){arc(e.from,e.to,e.color,!!e.storm);return;}
   if(e.type==='meteor'){meteor(e);return;}

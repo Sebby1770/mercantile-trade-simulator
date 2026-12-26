@@ -42,6 +42,7 @@ export function guildAction(s,op,id){
     return success(coats[id].name+' is ready to ride.');
   }
   if(op==='start'){
+    if(s.coast?.sailing||s.coast?.cargo)return fail('Finish your sea voyage first.');
     if(!local||g.run)return fail('Visit a town with an empty freight compartment.');
     const o=listings(s,local.id).find(o=>o.r.id===id);
     if(!o||o.reason)return fail(o?.reason||'Visit the departure town first.');

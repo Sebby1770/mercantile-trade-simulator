@@ -9,7 +9,7 @@ export function sunPath(hour,out=new T.Vector3()){const h=((hour%24)+24)%24;let 
 // Linear-light palette keyed to night, blue hour and full day.
 const P={zenith:[lin(.0042,.0072,.02),lin(.03,.052,.13),lin(.11,.26,.6)],horizon:[lin(.018,.026,.048),lin(.15,.14,.19),lin(.32,.43,.5)],
  hemiSky:[lin(.3,.38,.62),lin(.58,.55,.7),lin(.72,.82,.95)],hemiGround:[lin(.1,.1,.12),lin(.3,.26,.24),lin(.44,.39,.27)],sunset:lin(1,.42,.16),moon:lin(.62,.72,1)};
-const BIOME_FOG={storm:lin(.32,.51,.74),amber:lin(.94,.64,.28),bloom:lin(.48,.26,.68),sun:lin(.98,.71,.43),frost:lin(.62,.7,.8),mire:lin(.3,.36,.26),ash:lin(.42,.3,.22)},BIOME_GROUND={storm:lin(.21,.29,.44),amber:lin(.57,.28,.07),bloom:lin(.25,.13,.39),sun:lin(.85,.5,.23),frost:lin(.72,.76,.82),mire:lin(.26,.3,.2),ash:lin(.28,.2,.16)};
+const BIOME_FOG={coast:lin(.36,.71,.78),storm:lin(.32,.51,.74),amber:lin(.94,.64,.28),bloom:lin(.48,.26,.68),sun:lin(.98,.71,.43),frost:lin(.62,.7,.8),mire:lin(.3,.36,.26),ash:lin(.42,.3,.22)},BIOME_GROUND={coast:lin(.71,.5,.28),storm:lin(.21,.29,.44),amber:lin(.57,.28,.07),bloom:lin(.25,.13,.39),sun:lin(.85,.5,.23),frost:lin(.72,.76,.82),mire:lin(.26,.3,.2),ash:lin(.28,.2,.16)};
 // Sunlight through the air mass (Kasten–Young), normalised so the brightest channel is 1.
 const EXT=[.03,.075,.17];
 function sunTint(sy,out){const e=Math.max(-.5,Math.asin(clamp(sy,-1,1))/DEG),m=1/(Math.max(0,Math.sin(Math.max(e,0)*DEG))+.50572*Math.pow(Math.max(e,0)+6.07995,-1.6364)),r=Math.exp(-EXT[0]*m),g=Math.exp(-EXT[1]*m),b=Math.exp(-EXT[2]*m),k=Math.max(r,g,b);return out.setRGB(r/k,g/k,b/k);}
@@ -87,6 +87,7 @@ export function createAtmosphere(scene,settings={}){
   fogColor.copy(horizonColor).lerp(sunsetColor,.12);
   // Region haze: frost pales, mire greens, ash browns the horizon, scaled to the current brightness so nights stay dark.
   if(biome)for(const k in BIOME_FOG){const w=clamp(Number(biome[k])||0);if(w<=.001)continue;const lum=c=>c.r*.2126+c.g*.7152+c.b*.0722,f=lum(fogColor)/lum(BIOME_FOG[k]);tint.copy(BIOME_FOG[k]).multiplyScalar(f);fogColor.lerp(tint,w*.85);horizonColor.lerp(tint,w*.85);groundColor.lerp(tmp.copy(BIOME_GROUND[k]).multiplyScalar(.25+.75*day),w*.7);}
+  if(biome?.coast>0)zenithColor.lerp(tmp.setRGB(.043,.31,.56),clamp(biome.coast)*day*.35);
   if(biome?.bloom>0){
     const v=clamp(biome.bloom);
     zenithColor.lerp(tmp.setRGB(.057,.039,.24),v*day*.92);

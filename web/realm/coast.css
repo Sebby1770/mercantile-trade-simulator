@@ -1,0 +1,114 @@
+/* Harbour ledger */
+#panel[data-view=coast]{width:min(965px,95vw);max-height:94dvh;padding:25px 32px;background:radial-gradient(ellipse at left top,#154a45,transparent 58%),#0b1b26;border:1px solid #d9bd8485;scrollbar-color:#ac976f #152730}
+#panel[data-view=coast] .panel-heading{margin-bottom:11px;padding-bottom:15px}
+#panel[data-view=coast] h2{font-size:clamp(34px,4vw,49px)}
+.harbour .sea-tools,.sea-tools nav,.sea-load,.fish-record{display:flex;align-items:center;gap:18px}
+.harbour .sea-tools,.sea-load{justify-content:space-between;margin-bottom:16px;color:#ffd88f;font-size:14px}
+.sea-load{padding:12px 16px;background:#13413d;border:1px solid #6ed6b252}
+.harbour p{font:14px/1.6 var(--font);color:#c6dadb;margin:6px 0 16px}
+.harbour b{color:#9de8d0}
+.harbour button{font:600 13px var(--font);padding:10px 16px}
+.harbour button.quiet,.sea-tools nav button{background:transparent;border:none;padding:9px 0;color:#c3d5d8}
+.harbour button.accent{background:linear-gradient(120deg,#e6bb70,#ffe3a3);border-color:#ffdd99;color:#102330}
+.harbour button.accent:hover{background:#fff1c7}
+.harbour button:disabled{opacity:.65;cursor:default}
+.sea-tools nav button.selected,.sea-tools nav button:hover{color:#ffe09a;box-shadow:inset 0 -2px #e4b965}
+.harbour h3{font:600 34px/1.05 var(--serif);margin:8px 0;color:#fff3d7;letter-spacing:-.02em}
+.harbour small{font:600 10px/1.4 var(--font);letter-spacing:.11em;text-transform:uppercase;color:#f5cc80}
+.harbour-cover{display:flex;align-items:center;background:linear-gradient(90deg,#061929 0%,#091b2d88 44%,transparent 75%),url(../assets/jade-coast.webp) center 53%/cover;padding:38px 28px;min-height:310px;border:1px solid #f5dc9255}
+.harbour-cover>div{max-width:375px}
+.harbour-cover h3{font-size:48px}
+.harbour-cover p{color:#fcf6e9;text-shadow:0 1px 6px #051515}
+.sea-orders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sea-chart{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sea-orders article,.sea-feature{display:flex;flex-direction:column;border:1px solid #aec6c334;background:#05151f99}
+.sea-orders article>div+div,.sea-feature>div+div{display:flex;flex-direction:column;flex:1;padding:18px}
+.sea-orders article button:first-of-type{margin-top:auto}
+.sea-feature{flex-direction:row;align-items:center}
+.sea-feature .port-art{width:49%;min-height:250px;align-self:stretch}
+.port-art{background:url(../assets/ports.webp) 0 0/201% 201%;aspect-ratio:16/9}
+.port-art.gull{background-position:100% 0}
+.port-art.wind{background-position:0 100%}
+.port-art.crown{background-position:100% 100%}
+.harbour p.harbour-note{margin:16px 0 3px;font-size:13px}
+.fish-record{padding:15px 0 5px;justify-content:space-evenly}
+.fish-record div{display:grid;justify-items:center;font-size:12px;gap:6px;color:#9ab6bc}
+.fish-record svg{width:50px;opacity:.4}
+.fish-record .caught svg{opacity:1;color:var(--fish)}
+.fish-meter{position:relative;height:22px;background:repeating-linear-gradient(90deg,#0d303c 0 4%,#2f6068 4% 4.3%);border-radius:4px;margin:8px 0 23px}
+.fish-meter span{position:absolute;left:38%;width:24%;height:100%;background:#e6b356}
+.fish-meter i{display:block;position:absolute;top:-5px;bottom:-5px;width:8px;background:#f6ffff;border:1px solid #102330;box-shadow:0 0 10px #63fff6;border-radius:6px;animation:reel 1.35s linear infinite alternate}
+@keyframes reel{from{left:0}to{left:calc(100% - 8px)}}
+#hud.sailing :is(.combat-dock,.touch-combat,#crosshair,#enemy-target,.rpg-vitals,.status-bars,#ride-button,[data-panel=guild]){display:none}
+#hud [data-panel=coast]{color:#86edd7}
+#sailing-readout{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;padding:9px 17px;white-space:nowrap;color:#fff4ca;background:linear-gradient(90deg,transparent,#041424db 18% 82%,transparent);text-shadow:0 2px 4px #02161c}
+#voyage-course{font:600 23px/1.05 var(--serif)}
+#voyage-speed{font-size:11px;color:#b6f1e7}
+#hud.sailing #interact{top:auto;bottom:158px;padding:9px 14px;min-height:38px}
+@media(max-width:900px){
+ .sea-chart{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sea-orders article>div+div{padding:12px}
+ .sea-orders h3{font-size:28px}
+ .sea-feature .port-art{width:45%;aspect-ratio:auto}
+}
+@media(pointer:coarse){
+ #hud:not(.sailing) .hud-bottom .quick-actions{grid-template-columns:repeat(4,auto)}
+ #hud.sailing #sailing-readout{bottom:120px}
+ #hud.sailing #touch-sprint{bottom:212px}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ #hud.sailing #touch-sprint{bottom:75px}
+ #hud.sailing #sailing-readout{bottom:22px}
+ #hud.sailing #interact{bottom:107px}
+}
+@media(max-width:720px){
+ #panel[data-view=coast]{padding:15px}
+ .harbour-cover{padding:100px 15px 19px;background:linear-gradient(0deg,#071620 0%,#071620aa 54%,transparent),url(../assets/jade-coast.webp) 72% center/cover}
+ .harbour p{font-size:12px;margin:4px 0 9px}
+ .harbour small{font-size:9px}
+ .harbour h3{font-size:25px;margin:4px 0}
+ .sea-tools nav,.harbour .sea-tools,.sea-load,.fish-record{gap:9px;font-size:12px}
+ .harbour button{font-size:12px;padding:8px}
+ .sea-tools nav button,.harbour button.quiet{padding:8px 0}
+ .sea-orders{grid-template-columns:1fr;gap:9px}
+ .sea-orders article{display:grid;grid-template-columns:34% 1fr}
+ .sea-orders article>div+div{padding:11px}
+ .sea-orders .port-art{aspect-ratio:auto;background-size:500% 201%;background-position:16% top}
+ .sea-orders .port-art.gull{background-position:84% top}
+ .sea-orders .port-art.wind{background-position:16% bottom}
+ .sea-orders .port-art.crown{background-position:84% bottom}
+ .sea-feature{display:block}
+ .sea-feature .port-art{width:100%;min-height:unset;aspect-ratio:16/9}
+ .fish-record div{font-size:10px;text-align:center}
+ .fish-record svg{width:33px}
+ #voyage-course{font-size:20px}
+ #voyage-speed{font-size:10px}
+}
+.compass-page{display:grid;grid-template-columns:39% 1fr;align-items:center;gap:24px;background:radial-gradient(ellipse at 20% 32%,#184c49,transparent 60%),#08172199;padding:26px;border:1px solid #9cb69240}
+.compass-rose{width:82%;aspect-ratio:1;border-radius:50%;border:4px double #f3c372;position:relative;margin:auto;background:repeating-conic-gradient(#d0a858 0deg 1deg,transparent 1deg 10deg);box-shadow:0 0 50px #60ffde20,0 0 0 5px #102429,0 0 0 6px #deb16a}
+.compass-rose:before{content:'';position:absolute;inset:5%;border:1px solid #d1ab69;background:radial-gradient(#327979,#092437);border-radius:50%}
+.compass-rose span{position:absolute;left:50%;top:5.8%;transform:translateX(-50%);font:bold 14px var(--serif);color:#ffe4b8}
+.compass-rose i{position:absolute;width:16%;height:37%;bottom:50%;left:42%;background:linear-gradient(90deg,#ffe798 50%,#ac722e 50%);clip-path:polygon(50% 0,100% 81%,50% 100%,0 81%);transform-origin:50% bottom;transform:rotate(calc(45deg * var(--i)))}
+.compass-rose i:nth-child(odd){height:27%;background:linear-gradient(90deg,#a9e1d0 50%,#48a19a 50%)}
+.compass-rose b{position:absolute;inset:41%;border:2px solid #efc56a;border-radius:50%;background:radial-gradient(circle at 30% 20%,white,#91edd3 30%,#1a7a77 70%)}
+.compass-rose.restored b{box-shadow:0 0 25px #38ffe5}
+.relic{padding:9px 0;font-size:13px;line-height:1.65;border-top:1px solid #9dc4c132}
+.relic b,.relic span{display:block}
+.relic:not(.collected) b{color:#ffdd9f}
+.relic span{color:#aec1c1}
+@media(max-width:700px){
+ .compass-page{grid-template-columns:1fr;padding:15px}
+ .compass-rose{width:138px}
+ .compass-rose span{font-size:10px}
+ .harbour .sea-tools{flex-wrap:wrap}
+ .sea-tools nav{gap:14px}
+ .sea-tools nav button{font-size:11px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ #hud.sailing #sailing-readout{bottom:35px}
+ #hud.sailing #interact{bottom:190px}
+ #hud.sailing #touch-sprint{bottom:185px}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ #hud.sailing #interact{top:auto;bottom:104px}
+}

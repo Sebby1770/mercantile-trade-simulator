@@ -1,7 +1,7 @@
 /** Synthesised ambience, combat effects, and music with two bundled orchestral tracks. */
 // Effects use oscillators and a shared looping noise buffer. Voices pass through a bus
 // → soft limiter → master gain, are rate-limited per kind and capped globally so dense fights never clip.
-const STYLES={amber:{bpm:144},bloom:{bpm:112},sun:{bpm:180},frost:{bpm:72},mire:{bpm:62},cinder:{bpm:200}/* eighth-note steps at 100 bpm */,hollow:{bpm:66}},MAX_VOICES=64,CHOIR=[146.83,116.54,130.81,110];
+const STYLES={tide:{bpm:128},amber:{bpm:144},bloom:{bpm:112},sun:{bpm:180},frost:{bpm:72},mire:{bpm:62},cinder:{bpm:200}/* eighth-note steps at 100 bpm */,hollow:{bpm:66}},MAX_VOICES=64,CHOIR=[146.83,116.54,130.81,110];
 export function createAudio(settings){
  let ctx=null,gain=null,sfx=null,musicBus=null,ambBus=null,noiseBuf=null,lastStep=0,lastBird=0,lastHit=-1,live=0,music=null,fading=null,amb=null,hum=null,stormUntil=0;
  const combatVoices=new Set(),musicVoices=new Set(),gates=new Map(),clamp01=v=>Number.isFinite(v)?Math.min(1,Math.max(0,v)):0;
@@ -70,6 +70,9 @@ export function createAudio(settings){
   if(style==='amber'){
    const lp=r.filt('lowpass',520,1);
    r.osc(73.42,'triangle',.09,lp);r.osc(110,'sawtooth',.045,lp);r.lfo(.43,110,lp.frequency);
+  }else if(style==='tide'){
+   const ebb=r.gain(.38);r.lfo(.21,.22,ebb.gain);
+   for(const f of [49,73.42,98,146.83])r.osc(f,'triangle',.15,ebb);
   }else if(style==='bloom'){
    const shimmer=r.gain(.55);r.lfo(.23,.25,shimmer.gain);
    for(const f of [146.83,220,293.66,329.63])r.osc(f,'sine',.05,shimmer);
@@ -83,7 +86,16 @@ export function createAudio(settings){
   return m;}
  function kick(t,vol,f=95){tone(f,.32,vol,'sine',t-ctx.currentTime,38,musicVoices,musicBus);}
  function beat(m,t){const b=m.beat,d=t-ctx.currentTime,G=musicVoices,B=musicBus;
-  if(m.style==='amber'){
+  if(m.style==='tide'){
+   // Low drums against the glassy ringing of the pearl.
+   const step=b%12;
+   if([0,3,6,8,10].includes(step))kick(t,step%3===0?.35:.24,step%3===0?116:155);
+   if(step%3===1)noise(.12,.064,2600,d,G,B,'bandpass',850);
+   if(step%2===0){
+     const f=[392,329.63,293.66,220,261.63,293.66][step/2];
+     tone(f,.47,.05,'sine',d,f,G,B);tone(f*2.01,.25,.02,'sine',d,f*2,G,B);
+   }
+  }else if(m.style==='amber'){
    // A gallop in two groups of three under a hunting horn.
    if(b%3!==1)kick(t,b%3===0?.26:.14,85);
    if(b%3===0){const f=[293.66,220,261.63,196,220,293.66,329.63,220][(b/3)%8];
@@ -111,9 +123,12 @@ export function createAudio(settings){
   if(music.next<t-.1)music.next=t+.05;for(let i=0;i<16&&music.next<t+.2;i++){beat(music,music.next);music.beat++;music.next+=music.spb;}}
 
  // Biome beds: wind for frost, a low rumble and crackles for cinder, water hush, frogs and insects for the mire.
- function ambience(biome){if(!ctx)return;const t=ctx.currentTime,on=settings.sound&&biome&&typeof biome==='object',w=on?clamp01(biome.frost):0,a=on?clamp01(biome.ash):0,m=on?clamp01(biome.mire):0,leaves=on?clamp01(biome.amber):0,spores=on?clamp01(biome.bloom):0,sand=on?clamp01(biome.sun):0,storm=on?clamp01(biome.storm):0,sum=w+a+m+leaves+spores+sand+storm;
-  if(!amb){if(sum<.02)return;const r=rig(ambBus,1,.2),wind=r.gain(0),rumble=r.gain(0),marsh=r.gain(0),gust=r.gain(.6,wind),bp=r.filt('bandpass',650,.8,gust),hub=r.gain(1,bp);hub.connect(r.filt('lowpass',110,.7,rumble));hub.connect(r.filt('lowpass',420,.5,marsh));r.noise(hub);r.lfo(.08,.38,gust.gain);r.lfo(.05,260,bp.frequency);r.osc(34,'sine',.3,rumble);amb=Object.assign(r,{wind,rumble,marsh,w:0,a:0,m:0,idle:0,frog:t+1,rustle:t+1,chime:t+.4,crack:t+.5,ice:t+4});}
-  const level=(k,g,v)=>{if(Math.abs(amb[k]-v)>.004){amb[k]=v;g.gain.setTargetAtTime(v,t,1.2);}};level('w',amb.wind,w*.32+sand*.45+leaves*.14+storm*.72);level('a',amb.rumble,a*.5+storm*.44);level('m',amb.marsh,m*.07);
+ function ambience(biome){if(!ctx)return;const t=ctx.currentTime,on=settings.sound&&biome&&typeof biome==='object',w=on?clamp01(biome.frost):0,a=on?clamp01(biome.ash):0,m=on?clamp01(biome.mire):0,leaves=on?clamp01(biome.amber):0,spores=on?clamp01(biome.bloom):0,sand=on?clamp01(biome.sun):0,storm=on?clamp01(biome.storm):0,coast=on?clamp01(biome.coast):0,sum=w+a+m+leaves+spores+sand+storm+coast;
+  if(!amb){if(sum<.02)return;const r=rig(ambBus,1,.2),wind=r.gain(0),rumble=r.gain(0),marsh=r.gain(0),gust=r.gain(.6,wind),bp=r.filt('bandpass',650,.8,gust),hub=r.gain(1,bp);hub.connect(r.filt('lowpass',110,.7,rumble));hub.connect(r.filt('lowpass',420,.5,marsh));r.noise(hub);r.lfo(.08,.38,gust.gain);r.lfo(.05,260,bp.frequency);r.osc(34,'sine',.3,rumble);
+   const surf=r.gain(0),swell=r.gain(.56,surf),wash=r.filt('lowpass',1020,.42,swell);
+   r.noise(wash);r.lfo(.16,.42,swell.gain);r.lfo(.147,530,wash.frequency);
+   amb=Object.assign(r,{surf,sea:0,wind,rumble,marsh,w:0,a:0,m:0,idle:0,frog:t+1,rustle:t+1,chime:t+.4,crack:t+.5,ice:t+4});}
+  const level=(k,g,v)=>{if(Math.abs(amb[k]-v)>.004){amb[k]=v;g.gain.setTargetAtTime(v,t,1.2);}};level('w',amb.wind,w*.32+sand*.45+leaves*.14+storm*.72);level('a',amb.rumble,a*.5+storm*.44);level('m',amb.marsh,m*.07);level('sea',amb.surf,coast*.43);
   if(sum<.02){if(!amb.idle)amb.idle=t;else if(t-amb.idle>6){kill(amb,.2);amb=null;}return;}amb.idle=0;const G=null,B=ambBus;
   if(leaves>.25&&t>amb.rustle){
    amb.rustle=t+1+Math.random()*4;
@@ -183,11 +198,15 @@ export function createAudio(settings){
    else if(k==='mire'){buzz(700,1.1,.12,1100,2600);buzz(90,1.4,.25,50,500);noise(1.2,.2,1500);}
    else if(k==='cinder'){buzz(70,1.8,.45,32,400);noise(1.8,.5,500);tone(45,1.6,.4,'sine',0,28,true);}
    else{for(const f of[146.8,220,293.7])buzz(f,1.6,.1,f*.94,1200);tone(73,1.6,.3,'sine',0,55,true);}}
-  else if(t==='boss-cast'){if(!gate(t,.2))return;if(e.boss==='storm'){
+  else if(t==='boss-cast'){if(!gate(t,.2))return;if(e.boss==='tide'){
+     if(e.attack==='pearl')for(const [i,f] of [784,1175,1568].entries())tone(f,.49,.09,'sine',i*.065,f,true);
+     else if(e.attack==='pincer'||e.attack==='scuttle')for(const d of [0,.09])noise(.13,.35,1500,d,true,sfx,'bandpass',520);
+     else {noise(1.3,.29,900,0,true);tone(51,1,.16,'sine',0,104,true);}
+   }else if(e.boss==='storm'){
      noise(.9,.18,3600,0,true,sfx,'bandpass',280);
      if(e.attack==='swoop')buzz(73,.85,.22,360,1050);
      else {tone(82,1,.25,'triangle',0,47,true);noise(.23,.18,4600,.07);}
-   }const f={storm:740,frost:880,mire:622,cinder:196,hollow:466,amber:294,bloom:659,sun:208}[e.boss]??440;tone(f,.22,.06,'triangle',0,f*.75,true);tone(f*1.5,.18,.035,'sine',.08,f*1.2,true);}
+   }const f={tide:392,storm:740,frost:880,mire:622,cinder:196,hollow:466,amber:294,bloom:659,sun:208}[e.boss]??440;tone(f,.22,.06,'triangle',0,f*.75,true);tone(f*1.5,.18,.035,'sine',.08,f*1.2,true);}
   else if(t==='boss-phase'){if(!gate(t,1))return;noise(.9,.3,900);tone(55,1.2,.3,'sine',0,45,true);for(const f of[110,165,220])buzz(f,1.2,.07,f*.97,900,.1);}
   else if(t==='boss-blink'){if(gate(t,.15)){noise(.35,.22,2400);tone(300,.3,.08,'sine',0,1200,true);}}
   else if(t==='boss-dash'){if(gate(t,.15))noise(.4,.3,900);}

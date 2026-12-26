@@ -32,7 +32,7 @@ const POSES={
  slam:{w:[[.16,.2,-.36],[1,0,-.2]],e:[[.02,-.72,-.86],[-1.62,0,-.05]],trail:'tall'},
  draw:{w:[[.26,-.36,-.46],[0,0,-.12]],e:[[.3,-.34,-.72],[-.08,0,-.14]]},
  recoil:{w:[[.36,-.38,-.6],[.22,0,-.18]],e:[[.36,-.4,-.7],[-.1,0,-.18]]}};
-const HEAVY_POSE={rising:'rising',cleave:'cleave',concuss:'overhead',whirl:'cleave',lunge:'thrust',slam:'slam',flurry:'thrust',draw:'draw'};
+const HEAVY_POSE={haul:'thrust',rising:'rising',cleave:'cleave',concuss:'overhead',whirl:'cleave',lunge:'thrust',slam:'slam',flurry:'thrust',draw:'draw'};
 const lerp3=(a,b,k,out)=>{for(let i=0;i<3;i++)out[i]=a[i]+(b[i]-a[i])*k;return out;};
 const easeOut=k=>1-(1-k)**3,easeInOut=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2;
 export function createCombatGraphics(scene,camera,state,settings){
@@ -89,7 +89,7 @@ export function createCombatGraphics(scene,camera,state,settings){
   if(heldModel)disposeModel(heldModel);
   heldModel=weaponModel(heldId);
   const crossbow=['crossbow','repeater'].includes(heldId);
-  const scale=crossbow?.7:['halberd','scythe','sunsting'].includes(heldId)?.4:.48;
+  const scale=crossbow?.7:['halberd','scythe','sunsting','undertow'].includes(heldId)?.4:.48;
   heldModel.scale.setScalar(scale);
   const [x,y]=heldId==='longbow'?[0,.071]:heldId==='shortbow'?[.18,.38]:crossbow?[0,.16]:[0,.1];
   heldModel.position.set(-x*scale,.032-y*scale,0);

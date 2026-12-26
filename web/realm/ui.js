@@ -1,3 +1,5 @@
+import {coastPanel,reelIn,seaTracker,chartPorts} from './harbour-ui.js';
+import {landPort,shore} from './coast.js';
 import {tradeDesk} from './trade-desk.js';
 import {guildPanel,freightTracker,freightMap} from './guild-ui.js';
 import {settlementPlans} from './settlements.js';
@@ -44,8 +46,9 @@ const greetings={
  brenna:'Frostbloom, snowcap moss, a pinch of rimeleaf. Up here the herbs grow slow and strong. Mind the wyrm’s breath: no tea of mine thaws that.',
  sigrun:'Shake the snow off, traveller. There’s mulled wine by the fire and a warm bed above the Antler.'
 };
-const LAIRS={storm:'The Thunder Crown',amber:'The Antler Court',bloom:'The Moon Garden',sun:'The Solar Court',frost:'The White Pass',mire:'The Witch’s Circle',cinder:'The Caldera',hollow:'The Old Stones'};
+const LAIRS={tide:'Sunken Crown',storm:'The Thunder Crown',amber:'The Antler Court',bloom:'The Moon Garden',sun:'The Solar Court',frost:'The White Pass',mire:'The Witch’s Circle',cinder:'The Caldera',hollow:'The Old Stones'};
 const HINTS={
+ tide:'Sail from Pearlwatch to the Sunken Crown. Strike the glowing pearl with a heavy blow to crack the shell. Dodge through the rings and watch for the second claw.',
  storm:'Take the northeast trail beyond Ironhold. Cast Earthshatter as Vaelith prepares to dive. Slip between the lightning lanes and run into the eye of the storm before the second thunderclap.',
  amber:'Follow the road west from Mossbrook. Fire scatters the herd. Dodge sideways when Oren lowers his antlers and watch for the return charge.',
  bloom:'Take the road south from Eldermere. Use lightning against Lysara. Step between the petals, then rush in when the outer ring lights up.',
@@ -55,7 +58,7 @@ const HINTS={
  cinder:'Take the eastern road through the Cinder gate. The Colossus drinks fire, but ice cracks its molten hide. Keep off the lava and dodge the quake stomp.',
  hollow:'Radiant light burns the Hollow King. Parry the last blow of his three-strike edge and punish him while he reels.'
 };
-const REGION_LABELS={storm:[185,-244],frost:[-132,-222],mire:[-182,205],cinder:[211,31],amber:[-208,-136],bloom:[-60,271],sun:[165,235]};
+const REGION_LABELS={coast:[-242,-190],storm:[185,-244],frost:[-77,-280],mire:[-182,205],cinder:[211,31],amber:[-209,-114],bloom:[-60,271],sun:[165,235]};
 const byLevel=BOSS_KEYS.slice().sort((a,b)=>BOSSES[a].level-BOSSES[b].level);
 const townPlots=TOWNS.flatMap(settlementPlans);
 function huntList(s){
@@ -99,6 +102,7 @@ let layer=null;
 function terrainLayer(){if(layer!==null)return layer;layer=false;try{const n=300,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d'),img=ctx.createImageData(n,n),d=img.data;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-300+(i+.5)*2,z=-300+(j+.5)*2,b=biomeAt?biomeAt(x,z):null;let r=38,g=61,bl=48;const mix=(w,c)=>{if(!(w>0))return;w=Math.min(1,w);r+=(c[0]-r)*w;g+=(c[1]-g)*w;bl+=(c[2]-bl)*w;};
   if(b){mix(b.amber,[120,76,33]);mix(b.bloom,[77,56,102]);mix(b.sun,[146,95,54]);mix(b.storm,[51,83,112]);mix(b.frost*.9,[109,131,141]);mix(b.mire*.85,[54,66,41]);mix(b.ash*.9,[60,49,44]);}mix(Math.max(Math.hypot(x,z)-262,Math.max(Math.abs(x),Math.abs(z))-280,0)/22,[22,32,28]);
+  if(b?.coast){const depth=-shore(x,z);mix(b.coast,depth>0?depth<6?[59,144,141]:[22,81,103]:[140,122,82]);}
   const k=(j*n+i)*4;d[k]=r;d[k+1]=g;d[k+2]=bl;d[k+3]=255;}
  ctx.putImageData(img,0,0);const p=v=>(v+300)/2;
  for(const q of POOLS){if(!Number.isFinite(q?.x)||!Number.isFinite(q?.z))continue;ctx.fillStyle=q.kind==='lava'?'#d9652b':'#1d2a21';ctx.beginPath();ctx.arc(p(q.x),p(q.z),Math.max(1,(q.r||3)/2),0,Math.PI*2);ctx.fill();}
@@ -125,7 +129,7 @@ export function drawMap(canvas,state,mini=false,markets=false){const ctx=canvas.
   ctx.fillStyle='#d9c388';ctx.font='20px Georgia';ctx.fillText('N',w-28,30);ctx.beginPath();ctx.moveTo(w-28,40);ctx.lineTo(w-33,54);ctx.lineTo(w-23,54);ctx.closePath();ctx.fill();}
  ctx.fillStyle='#a7dfff';ctx.beginPath();ctx.arc(px(TRAINING.x),pz(TRAINING.z),mini?3:5,0,TAU);ctx.fill();
  ctx.fillStyle='#c98879';for(const camp of ENCOUNTERS){ctx.beginPath();ctx.moveTo(px(camp.x),pz(camp.z)-4);ctx.lineTo(px(camp.x)-4,pz(camp.z)+4);ctx.lineTo(px(camp.x)+4,pz(camp.z)+4);ctx.closePath();ctx.fill();}
- for(const st of WAYSTONES){const on=attuned.includes(st.id),x=px(st.x),y=pz(st.z);if(on&&!mini){ctx.shadowColor='#7fe9ff';ctx.shadowBlur=10;}ctx.fillStyle=on?'#a8f2ff':'#62797b';diamond(ctx,x,y,mini?2.6:5);ctx.fill();if(!mini){ctx.shadowColor='#000b';ctx.shadowBlur=4;if(markets&&!TOWNS.some(t=>t.id===st.id))label(st.name,x+(st.id==='stones'?-42:0),y+(['whitepass','stones'].includes(st.id)?-16:23),'bold 16px sans-serif',on?'#bff4ff':'#c5d7da');}}
+ for(const st of WAYSTONES){const on=attuned.includes(st.id),x=px(st.x),y=pz(st.z);if(on&&!mini){ctx.shadowColor='#7fe9ff';ctx.shadowBlur=10;}ctx.fillStyle=on?'#a8f2ff':'#62797b';diamond(ctx,x,y,mini?2.6:5);ctx.fill();if(!mini){ctx.shadowColor='#000b';ctx.shadowBlur=4;if(markets&&st.id!=='pearl'&&!TOWNS.some(t=>t.id===st.id))label(st.name,x+(st.id==='stones'?-42:0),y+(['whitepass','stones'].includes(st.id)?-16:23),'bold 16px sans-serif',on?'#bff4ff':'#c5d7da');}}
  if(!markets)for(const k of BOSS_KEYS){const b=BOSSES[k],dead=slain.includes(k),sealed=!dead&&!bossRequirementsMet(k,slain),x=px(b.x),y=pz(b.z),c=dead?'#7b837e':sealed?'#5d5178':hex(b.color);
   if(k===state.hunt){
    ctx.save();ctx.shadowBlur=0;ctx.strokeStyle='#ffdc76';ctx.lineWidth=mini?1.8:3;ctx.beginPath();ctx.arc(x,y,mini?8:16,0,TAU);ctx.stroke();ctx.restore();
@@ -135,7 +139,7 @@ export function drawMap(canvas,state,mini=false,markets=false){const ctx=canvas.
   if(!mini){label(dead?'✓':sealed?'◌':SIGIL_GLYPHS[k]||'✦',x,y+5,'bold 13px Georgia','#10181a');label(b.name,x,y-20,'bold 20px Georgia',dead?'#aab2ab':'#f6e7c8');const spent=state.hero?.echoes?.[k]===state.day;
    // A fallen legend's echo stone: bright while its echo can be fought today, dim once bested.
    const st=dead&&echoStone(k);if(st){const ex=px(st.x),ey=Math.max(pz(st.z),y+17);ctx.save();ctx.shadowColor=hex(b.color);ctx.shadowBlur=spent?0:9;ctx.fillStyle=spent?'#5b6461':'#e9ddff';ctx.strokeStyle=hex(b.color);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ex,ey-6);ctx.lineTo(ex+4,ey);ctx.lineTo(ex,ey+6);ctx.lineTo(ex-4,ey);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}}
- freightMap(ctx,state,px,pz,mini);
+ freightMap(ctx,state,px,pz,mini);chartPorts(ctx,state,px,pz,mini,markets);
  ctx.shadowBlur=0;ctx.translate(px(state.position.x),pz(state.position.z));ctx.rotate(-state.position.yaw);ctx.fillStyle='#fff1b9';ctx.strokeStyle='#253827';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,5);ctx.lineTo(0,3);ctx.lineTo(5,5);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
 }
 // Location naming: rooms, towns, lairs, waystones, then the biome region, then the open road.
@@ -143,22 +147,23 @@ export function placeName(s,room){const p=s.position,slain=s.hero?.bosses||[];if
   const hall=townPlots.find(h=>h.kind==='keep'&&Math.hypot(p.x-h.x,p.z-h.z)<18);
   if(hall)return[hall.name,'THE COURTYARD'];
  }
+ const harbour=landPort(p);if(harbour&&harbour.id!=='crown'&&!s.coast?.sailing)return[harbour.name,harbour.id==='pearl'?'THE LIGHTHOUSE CITY':'THE JADE COAST'];
  const t=TOWNS.find(t=>Math.hypot(p.x-t.x,p.z-t.z)<33);if(t)return[t.name,t.tag];
  for(const k of BOSS_KEYS){const b=BOSSES[k];if(Math.hypot(p.x-b.x,p.z-b.z)<b.arena+6)return[LAIRS[k]||b.region,slain.includes(k)?'A FALLEN LEGEND’S LAIR':bossRequirementsMet(k,slain)?b.name.toUpperCase()+'’S LAIR':'A SEALED RIFT'];}
  const st=WAYSTONES.find(w=>Math.hypot(p.x-w.x,p.z-w.z)<7);if(st)return[st.name,(s.waystones||[]).includes(st.id)?'AN ATTUNED WAYSTONE':'A SILENT WAYSTONE'];
  if(biomeAt){const b=biomeAt(p.x,p.z)||{};let best=null,bw=.45;for(const r of REGIONS){const v=b[BIOME_KEY[r.id]||r.id];if(v>bw){bw=v;best=r;}}if(best)return[best.name,best.tag];}
  return['Elderwood',p.z<-150?'THE NORTHERN ROAD':'THE OPEN ROAD'];}
 // Townsfolk who do not trade still have something to say; lines rotate by day so return visits feel alive.
-const BARKS={guard:['Keep your blade sheathed inside the walls, traveller.','Wolves on the Briarwood road again. Mind yourself out there.','The captain pays well for proof of a cleared camp. Ask at the inn’s board.','Quiet night. I prefer them quiet.'],villager:['Fresh bread at dawn, if you’re up before the baker’s cat.','They say the old stones hum when the moon is full.','My cousin trades wool in Mossbrook. Cheaper than here, mind.','Have you seen the castle banners? Finest in the valley.','The herbalist can brew you something for the road, you know.'],steward:['The castle stands open to honest folk. Lord Elder is away; I keep the keys and the ledgers.','Eight legends trouble this valley. Each sigil you win makes the realm a little safer.','Maelis studies in the courtyard. She will teach any willing mind, for a price.'],captain:['My guards hold the walls. The wilds beyond are yours to tame.','Clear the camps along the roads and the innkeepers will pay you.','Fight with your guard up. Raise it just before the blow lands and you will turn it aside.']};
+const BARKS={guard:['Keep your blade sheathed inside the walls, traveller.','Wolves on the Briarwood road again. Mind yourself out there.','The captain pays well for proof of a cleared camp. Ask at the inn’s board.','Quiet night. I prefer them quiet.'],villager:['Fresh bread at dawn, if you’re up before the baker’s cat.','They say the old stones hum when the moon is full.','My cousin trades wool in Mossbrook. Cheaper than here, mind.','Have you seen the castle banners? Finest in the valley.','The herbalist can brew you something for the road, you know.'],steward:['The castle stands open to honest folk. Lord Elder is away; I keep the keys and the ledgers.','Nine legends trouble this valley. Each sigil you win makes the realm a little safer.','Maelis studies in the courtyard. She will teach any willing mind, for a price.'],captain:['My guards hold the walls. The wilds beyond are yours to tame.','Clear the camps along the roads and the innkeepers will pay you.','Fight with your guard up. Raise it just before the blow lands and you will turn it aside.']};
 const bark=(m,day)=>{const lines=BARKS[m.role];if(!lines)return null;let h=day;for(const c of m.id)h=(h*31+c.charCodeAt(0))>>>0;return lines[h%lines.length];};
-export function createUI(api){let active=null,merchant=null,quantity=1,toastTimer,markets=false,guildTab='ship',confirmReturn=false;const dialog=$('#panel'),rpgPanels=createRPGPanels();
+export function createUI(api){let active=null,merchant=null,coastTab='voyage',quantity=1,toastTimer,markets=false,guildTab='ship',confirmReturn=false;const dialog=$('#panel'),rpgPanels=createRPGPanels();
  const ui={
   get active(){return active;},
   toast(message){if(dialog.open){$('#panel-feedback').textContent=message;$('#panel-feedback').hidden=false;}$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),4200);},
-  open(name,npc=null){api.pause();$('#panel-feedback').hidden=true;active=name;merchant=npc;guildTab='ship';confirmReturn=false;dialog.scrollTop=0;ui.render();if(!dialog.open)dialog.showModal();$('#close-panel').focus();},
+  open(name,npc=null){api.pause();$('#panel-feedback').hidden=true;active=name;merchant=npc;coastTab=npc?.id==='niska'?'fish':npc?.id==='olin'?'yard':'voyage';guildTab='ship';confirmReturn=false;dialog.scrollTop=0;ui.render();if(!dialog.open)dialog.showModal();$('#close-panel').focus();},
   close(shouldResume=true){if(!active)return;rpgPanels.cleanup();dialog.close();active=null;merchant=null;if(shouldResume&&api.started())api.resume();},
   render(){rpgPanels.cleanup();const s=api.state(),settings=api.settings;let title='',kicker='THE ELDERWOOD ROAD',html='';const rpg=rpgPanels.render(active,s,merchant),slain=Array.isArray(s.hero.bosses)?s.hero.bosses:[];
-   if(active==='guild'){({title,kicker,html}=guildPanel(s,guildTab,confirmReturn));}else if(rpg){({title,kicker,html}=rpg);}else if(active==='trade'){
+   if(active==='coast'){({title,kicker,html}=coastPanel(s,coastTab));}else if(active==='guild'){({title,kicker,html}=guildPanel(s,guildTab,confirmReturn));}else if(rpg){({title,kicker,html}=rpg);}else if(active==='trade'){
     title=merchant.name;kicker=merchant.role.toUpperCase()+' · '+townName(merchant.town);
     const trader=Object.hasOwn(OFFERS,merchant.role);html=`<p class="dialogue">“${greetings[merchant.id]||bark(merchant,s.day)||'A warm hearth, a bowl of something good, and a bed for the night. That’s all a traveller really needs.'}”</p>`;
     if(merchant.role==='arcanist'){const tomes=Object.keys(SPELLS).filter(id=>!knowsSpell(s.hero,id));html+=`<h3>Tomes of the arcane</h3><p class="merchant-note">Study any art beyond your calling. A learned spell is yours for good and can be bound in the spellbook (B). <b class="trade-balance">◈ ${s.coins.toLocaleString()}</b></p>`;html+=tomes.length?'<div class="spell-grid">'+tomes.map(id=>{const p=SPELLS[id],price=tomePrice(id);return`<article class="spell-card" style="--spell-color:#${p.color.toString(16).padStart(6,'0')}"><div class="spell-title"><span class="spell-glyph">${p.glyph}</span><div><small>${p.school.toUpperCase()}</small><h3>${p.name}</h3></div></div><p>${p.description}</p><div class="dialogue-actions">${button('tome','Learn · '+price+' ◈',s.coins<price,`data-id="${id}"`)}</div></article>`;}).join('')+'</div>':'<p class="merchant-note">You already know every art Maelis can teach.</p>';}
@@ -233,11 +238,24 @@ export function createUI(api){let active=null,merchant=null,quantity=1,toastTime
   },
   update(){const s=api.state(),pos=s.position,slain=s.hero?.bosses?.length||0;$('#coins').textContent=s.coins.toLocaleString();$('#day').textContent='Day '+s.day;$('#time').textContent=`${String(Math.floor(s.time/60)).padStart(2,'0')}:${String(Math.floor(s.time%60)).padStart(2,'0')}`;$('#pack').textContent=`Satchel ${cargoUsed(s)} / ${s.capacity}`;$('#world-event').textContent=currentEvent(s).text;const [place,tag]=placeName(s,api.room());$('#location').textContent=place;$('#region').textContent=tag;let degrees=(((-pos.yaw*180/Math.PI)%360)+360)%360;$('#bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8];const q=QUESTS[s.quest];$('#objective').textContent=q.title;$('#objective-detail').textContent=s.quest===0?'Speak to Rowan at the west stall.':s.quest===1?`${s.inventory.herbs}/3 herbs · bring them to Elin`:s.quest===2?`${s.inventory.grain}/6 grain · deliver to Agnes`:s.quest===3?`${s.inventory.iron}/4 iron · deliver to Rowan`:s.quest===4?`${s.coins}/1,000 coin · ${MARKET_TOWNS.filter(t=>s.visits.includes(t)).length}/${MARKET_TOWNS.length} market towns`:slain<BOSS_KEYS.length?`Guild charter earned · legends slain ${slain}/${BOSS_KEYS.length}`:'Guild charter earned · every legend has fallen.';$('#tracker-title').textContent=s.hunt?'TRACKED HUNT  ·  M TO CHANGE':'TRADERS’ GUILD';
  if(s.hunt){const [name,detail]=huntInfo(s);$('#objective').textContent=name;$('#objective-detail').textContent=detail;}
- freightTracker(s);drawMap($('#minimap'),s,true);}
+ freightTracker(s);seaTracker(s);drawMap($('#minimap'),s,true);}
  };
  $('#close-panel').onclick=()=>ui.close();dialog.addEventListener('cancel',e=>{e.preventDefault();ui.close();});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)ui.close();}});
  $('#panel-body').addEventListener('change',e=>{const t=e.target;if(t.id==='trade-qty'){quantity=Number(t.value);ui.render();$('#trade-qty').focus({preventScroll:true});return;}if(t.id==='sound')api.settings.sound=t.checked;if(t.id==='music')api.settings.music=t.checked;if(t.id==='motion')api.settings.reducedMotion=t.checked;if(t.id==='shake')api.settings.shake=t.checked;if(t.id==='invert')api.settings.invert=t.checked;if(t.id==='quality')api.settings.quality=t.value;if(t.id==='sensitivity')api.settings.sensitivity=Number(t.value);api.settingsChanged();});
  $('#panel-body').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;let result;
+  if(action.startsWith('sea-')&&active==='coast'){
+    const op=action.slice(4),id=b.dataset.id;
+    $('#panel-feedback').hidden=true;
+    if(op==='resume'){ui.close();return;}
+    if(op==='tab'){coastTab=id;ui.render();return;}
+    if(op==='fish'&&!reelIn(dialog)){
+      ui.toast('A nibble! Reel in as the white float crosses the gold band.');return;
+    }
+    result=api.voyage(op,id);
+    if(result.ok&&(result.travel||op==='target'))ui.close();
+    else if(result.ok)ui.render();
+    ui.update();ui.toast(result.message);return;
+  }
   if(action.startsWith('guild-')&&active==='guild'){
     const op=action.slice(6);
     if(op==='resume'){ui.close();return;}

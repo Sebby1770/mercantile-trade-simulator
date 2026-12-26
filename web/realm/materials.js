@@ -59,6 +59,9 @@ vec3 sand=mix(vec3(.56,.29,.12),vec3(.98,.7,.35),.24+rmac*.46+wave*.045+realmNoi
 diffuseColor.rgb=mix(diffuseColor.rgb,amberCover,vFrontier.x);
 diffuseColor.rgb=mix(diffuseColor.rgb,bloomCover,vFrontier.y);
 diffuseColor.rgb=mix(diffuseColor.rgb,sand,vFrontier.z);
+float coast=(1.-smoothstep(-130.,-106.,rp.x))*(1.-smoothstep(-154.,-133.,rp.z));
+float grit=realmNoise(rp.xz*11.)*.15+realmNoise(rp.xz*.51)*.24;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.69,.39)*(.77+grit),coast);
 vec3 slate=mix(vec3(.041,.066,.099),vec3(.19,.34,.39),rmac);
 diffuseColor.rgb=mix(diffuseColor.rgb,slate*(.44+1.7*rrock.rgb)+vec3(.04,.047,.11)*litter,vFrontier.w);
 #include <alphamap_fragment>`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

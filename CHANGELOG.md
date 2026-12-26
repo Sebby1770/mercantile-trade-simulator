@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.0.0 — The Jade Coast
+
+- Open a navigable northwestern bay with a sea fort in Pearlwatch, a lighthouse, three harbour traders, a waystone, three islands, painted port scenes and a new title illustration.
+- Sail in third person as any adventurer. Steer three upgradeable boats with animated sails, helmsmen, wakes, surf and a photo camera. Keyboard, mouse and touch controls work at sea.
+- Add twelve daily sea contracts with locked delivery prices, eight salvage chests, four fish and a shipyard. Save progress mid-voyage and resume existing Elderwood saves with land trade intact.
+- Hunt Marrox, a three-phase legendary guardian, and earn the Undertow anchor axe. Seek two needles and a sigil to restore the Pearl Compass in the fort.
+- Keep the original four land markets, guild, boss gates and separate Captain’s Chart campaign available.
+
 ## 8.0.0 — Stormbound Caravans
 
 - Ride in third person as any of the four adventurers. Unlock four horses, each with its own tack, coloring and riding stats.

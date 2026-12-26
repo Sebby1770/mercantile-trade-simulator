@@ -1,3 +1,4 @@
+import {freshCoast,validCoast,newTide} from './voyages.js';
 import {freshGuild,validGuild,routeById} from './ledger.js';
 import {freshHero,validHero,migrateHero,ENEMY_DEFS,BREWS,grantXP} from './rpg.js';
 import {BOSS_KEYS} from './bosses.js';
@@ -21,8 +22,8 @@ export const BIASES={
 };
 // The three market towns of the guild charter; Frostwatch is the northern outpost beyond them.
 export const MARKET_TOWNS=['eldermere','mossbrook','ironhold'];
-export const WAYSTONE_IDS=['eldermere','mossbrook','ironhold','frostwatch','whitepass','mirefen','cinder','stones',...FRONTIER_STONES.map(s=>s.id)];
-export const REGION_IDS=['frost','mire','cinder',...FRONTIERS.map(r=>r.id)];
+export const WAYSTONE_IDS=['eldermere','mossbrook','ironhold','frostwatch','whitepass','mirefen','cinder','stones',...FRONTIER_STONES.map(s=>s.id),'pearl'];
+export const REGION_IDS=['frost','mire','cinder',...FRONTIERS.map(r=>r.id),'coast'];
 const defaultStock=()=>Object.fromEntries(Object.keys(GOODS).map((g,i)=>[g,28+i*3]));
 export const OFFERS={merchant:['grain','timber','cloth','wool'],trapper:['wool','herbs','mushrooms'],herbalist:['herbs','berries','mushrooms'],farmer:['grain','wool','berries'],weaver:['wool','cloth','herbs'],smith:['iron','timber','cloth'],innkeeper:['grain','berries','mushrooms']};
 export const EVENTS=[
@@ -34,7 +35,7 @@ export const EVENTS=[
  {name:'Market day',text:'Travellers are buying cloth in Mossbrook.',good:'cloth',town:'mossbrook',mult:1.25},
  {name:'A hard frost',text:'Frostwatch will pay dearly for grain before the pass closes.',good:'grain',town:'frostwatch',mult:1.3}
 ];
-export function freshState(){return{version:3,guild:freshGuild(),hero:freshHero(),coins:120,inventory:Object.fromEntries(Object.keys(GOODS).map(k=>[k,0])),costBasis:Object.fromEntries(Object.keys(GOODS).map(k=>[k,0])),capacity:30,day:1,time:8*60,quest:0,visits:['eldermere'],harvested:{},stock:Object.fromEntries(Object.keys(BIASES).map(t=>[t,defaultStock()])),position:{x:0,z:28,yaw:0,pitch:0},profit:0,trades:0,contracts:[],contractSerial:0,discovered:[],waystones:['eldermere'],regions:[],bounties:[],log:['Day 1 · Your tale begins at the gates of Eldermere.']};}
+export function freshState(){return{version:3,coast:freshCoast(),guild:freshGuild(),hero:freshHero(),coins:120,inventory:Object.fromEntries(Object.keys(GOODS).map(k=>[k,0])),costBasis:Object.fromEntries(Object.keys(GOODS).map(k=>[k,0])),capacity:30,day:1,time:8*60,quest:0,visits:['eldermere'],harvested:{},stock:Object.fromEntries(Object.keys(BIASES).map(t=>[t,defaultStock()])),position:{x:0,z:28,yaw:0,pitch:0},profit:0,trades:0,contracts:[],contractSerial:0,discovered:[],waystones:['eldermere'],regions:[],bounties:[],log:['Day 1 · Your tale begins at the gates of Eldermere.']};}
 export const cargoUsed=s=>Object.values(s.inventory).reduce((a,b)=>a+b,0);
 export const currentEvent=s=>EVENTS[(s.day-1)%EVENTS.length];
 export function quote(s,town,good,side){if(!BIASES[town]||!GOODS[good]||!['buy','sell'].includes(side))return 0;const ev=currentEvent(s),event=ev.good===good&&ev.town===town?ev.mult:1;const stock=s.stock[town][good];const scarcity=Math.max(.94,Math.min(1.08,1+(32-stock)*.002));const movement=1+Math.sin(s.day*1.37+Object.keys(GOODS).indexOf(good))*.04;return Math.max(1,Math.round(GOODS[good].base*BIASES[town][good]*event*scarcity*movement*(side==='buy'?1.12:(s.guild?.posts.includes(town) ? .85 : .78))));}
@@ -66,7 +67,7 @@ export const QUESTS=[
 export function questAction(s,npc){const q=QUESTS[s.quest];if(q.npc!==npc)return{ok:false,message:'Seek out the person named in your journal.'};if(s.quest===0){s.quest=1;log(s,'Rowan introduced you to the traders’ guild.');return{ok:true,message:'A new beginning · gather 3 herbs for Elin'};}if(!q.good)return{ok:false,message:'Your journey continues.'};if(s.inventory[q.good]<q.qty)return{ok:false,message:'Bring '+q.qty+' '+q.good+' to complete this delivery.'};take(s,q.good,q.qty);s.coins+=q.reward;s.quest++;log(s,q.title+' complete. Earned '+q.reward+' coin.');checkGoal(s);return{ok:true,message:'Delivery complete · +'+q.reward+' coin'};}
 export function checkGoal(s){if(s.quest===4&&MARKET_TOWNS.every(t=>s.visits.includes(t))&&s.coins>=1000){s.quest=5;log(s,'The guild named you Master of the Elderwood Road.');return true;}return false;}
 export function upgrade(s){const cost=s.capacity===30?100:s.capacity===45?200:0;if(!cost)return{ok:false,message:'You already own the finest pack.'};if(s.coins<cost)return{ok:false,message:'A larger pack costs '+cost+' coin.'};s.coins-=cost;s.capacity+=15;log(s,'Upgraded to a '+s.capacity+'-slot merchant’s pack.');return{ok:true,message:'Satchel expanded · '+s.capacity+' spaces'};}
-export function nextDay(s){s.day++;s.time=8*60;for(const town of Object.keys(BIASES))for(const good of Object.keys(GOODS))s.stock[town][good]=Math.min(65,s.stock[town][good]+12);s.harvested={};s.guild.done=[];if(s.guild.run)s.guild.run.seconds=routeById(s.guild.run.id).limit;log(s,currentEvent(s).text);}
+export function nextDay(s){s.day++;s.time=8*60;for(const town of Object.keys(BIASES))for(const good of Object.keys(GOODS))s.stock[town][good]=Math.min(65,s.stock[town][good]+12);s.harvested={};s.guild.done=[];newTide(s.coast);if(s.guild.run)s.guild.run.seconds=routeById(s.guild.run.id).limit;log(s,currentEvent(s).text);}
 export function rest(s){if(s.coins<8)return{ok:false,message:'A room and breakfast cost 8 coin.'};s.coins-=8;nextDay(s);return{ok:true,message:'A good night’s rest · Day '+s.day+'. '+currentEvent(s).text};}
 export function contractOffer(s,town){const routes={eldermere:{to:'mossbrook',good:'timber',qty:5},mossbrook:{to:'ironhold',good:'grain',qty:8},ironhold:{to:'eldermere',good:'iron',qty:5},frostwatch:{to:'ironhold',good:'herbs',qty:6}};const r=routes[town];return{...r,from:town,reward:Math.ceil(GOODS[r.good].base*BIASES[r.to][r.good]*r.qty*1.25),id:town+'-'+s.day};}
 export function acceptContract(s,town){const offer=contractOffer(s,town);if(s.contracts.some(c=>c.id===offer.id))return{ok:false,message:'You already took today’s delivery.'};if(s.contracts.filter(c=>!c.complete).length>=3)return{ok:false,message:'Finish a delivery before accepting another.'};s.contracts.push({...offer,complete:false});log(s,'Accepted a delivery of '+offer.qty+' '+offer.good+' to '+offer.to+'.');return{ok:true,message:'Delivery added to your journal'};}
@@ -87,5 +88,6 @@ export function parseSave(raw){try{const s=JSON.parse(raw);const num=(v,min,max)
  if(!Array.isArray(s.bounties)||s.bounties.length>10000||new Set(s.bounties.map(b=>b?.id)).size!==s.bounties.length||!s.bounties.every(b=>b&&typeof b.id==='string'&&/^(eldermere|mossbrook|ironhold|frostwatch)-\d+$/.test(b.id)&&b.id.startsWith(b.town+'-')&&Object.hasOwn(BOUNTY_TABLE,b.town)&&Object.hasOwn(ENEMY_DEFS,b.kind)&&integer(b.need,1,20)&&integer(b.have,0,b.need)&&(!b.complete||b.have===b.need)&&integer(b.reward,1,100000)&&integer(b.xp,0,100000)&&typeof b.complete==='boolean'))return null;
  if(s.mounted!==undefined&&typeof s.mounted!=='boolean')return null;
  if(s.guild===undefined)s.guild=freshGuild();if(!validGuild(s.guild,s.day,quote,s.hero?.bosses))return null;
+ if(s.coast===undefined)s.coast=freshCoast();if(!validCoast(s))return null;
  if(s.hunt!==undefined&&!BOSS_KEYS.includes(s.hunt))return null;
  if(s.hero===undefined)s.hero=freshHero();migrateHero(s.hero);if(!validHero(s.hero))return null;return s;}catch{return null;}}

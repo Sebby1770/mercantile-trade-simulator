@@ -72,6 +72,32 @@ export const BOSSES={
     {shape:'circle',radius:6,windup:1.45,damage:24,push:4}
    ],max:12,cooldown:9,phase:2,weight:2}
   ]},
+ tide:{key:'tide',id:'boss-tide',kind:'reefcrab',name:'Marrox',title:'the Pearl Hoarder',region:'Jade Coast',sigil:'Sigil of the Deep',x:-248,z:-236,arena:21,level:8,
+  health:1840,poise:365,speed:2.68,turn:2.3,keep:4.6,gap:1.04,size:{r:2.43,y:2.08},xp:545,coin:285,points:2,weapon:'undertow',color:0x59f1ce,
+  affinity:{fire:.52,nature:.75,storm:1.5},phases:[.68,.32],openers:['vault','kingtide'],
+  lines:['Marrox seals the vault. Break the glowing pearl with a heavy blow or lightning!','King tide! Race the waves inward, then escape the centre.'],
+  attacks:[
+   {id:'pincer',name:'Port claw',shape:'sequence',steps:[
+    {shape:'cone',offsetYaw:.48,angle:.9,radius:7,windup:.96,damage:22,parry:true},
+    {shape:'cone',offsetYaw:-.48,angle:.9,radius:7.5,windup:.83,name:'Starboard claw',damage:26,parry:true}
+   ],max:8,cooldown:4,weight:2},
+   {id:'pearl',name:'Pearl mortar',shape:'sequence',steps:[
+    {shape:'circle',at:'player',radius:3.2,windup:1.45,damage:24},
+    {shape:'line',at:'impact',name:'Shattered pearl',spokes:5,length:10,width:1.85,turn:0,windup:1.15,damage:19}
+   ],cooldown:7,max:28},
+   {id:'scuttle',name:'Razor reef',shape:'charge',length:17,width:4.4,windup:1.28,flight:.55,damage:32,min:7,max:18,cooldown:6,weight:2},
+   {id:'surf',name:'Breaker',shape:'sequence',steps:[
+    {shape:'ring',inner:4.5,radius:10,windup:1.28,damage:22},
+    {shape:'ring',inner:10,radius:16,windup:.95,damage:24},
+    {shape:'ring',inner:16,radius:22,windup:.88,damage:26}
+   ],min:5,max:22,cooldown:9},
+   {id:'vault',name:'Pearl vault',shape:'circle',radius:11,windup:2.35,damage:42,unblockable:true,max:12,cooldown:10,phase:1,weight:2},
+   {id:'kingtide',name:'King tide',shape:'sequence',steps:[
+    {shape:'ring',at:'arena',inner:14,radius:29,windup:2.1,damage:28,unblockable:true},
+    {shape:'ring',at:'arena',inner:7,radius:16,windup:1.72,name:'Rising tide',damage:29,unblockable:true},
+    {shape:'circle',at:'arena',radius:7.2,windup:1.92,name:'Riptide',damage:33,unblockable:true}
+   ],phase:2,cooldown:14,weight:3}
+  ]},
  sun:{key:'sun',id:'boss-sun',kind:'sunslayer',name:'Khezir',title:'the Sun Scourge',region:'Sunspire Basin',sigil:'Sigil of Noon',x:179,z:170,arena:24,level:12,
   health:2550,poise:530,speed:2.55,turn:1.8,keep:4.3,gap:.9,size:{r:2.2,y:1.55},xp:740,coin:370,points:3,weapon:'sunsting',color:0x5be4da,
   affinity:{earth:.55,fire:.4,nature:.25,ice:1.45,storm:1.2},phases:[.67,.33],

@@ -3,10 +3,10 @@ import {BOSSES,BOSS_KEYS} from './bosses.js';
 import {heroPreview} from './models.js';
 const colorHex=c=>'#'+(c>>>0).toString(16).padStart(6,'0').slice(-6);
 const ROMAN=['I','II','III','IV','V'];
-export const SIGIL_GLYPHS={frost:'❄',mire:'✿',cinder:'✹',amber:'♧',bloom:'✧',sun:'☀',storm:'ϟ',hollow:'♛'};
+export const SIGIL_GLYPHS={tide:'◉',frost:'❄',mire:'✿',cinder:'✹',amber:'♧',bloom:'✧',sun:'☀',storm:'ϟ',hollow:'♛'};
 export const ELEMENTS={ice:'Ice',fire:'Fire',storm:'Storm',arcane:'Arcane',nature:'Nature',radiant:'Radiant',shadow:'Shadow',earth:'Earth'};
 const DEALER_NAMES={rowan:'Rowan in Eldermere',gareth:'Gareth in Ironhold',halvard:'Halvard in Frostwatch'};
-const HEAVY={rising:'rising slash',flurry:w=>'flurry of '+(w.heavy.hits||3)+' stabs',cleave:'sweeping cleave',concuss:'concussive blow · stuns',whirl:'whirlwind · strikes all around',lunge:w=>'lunge '+(w.heavy.lunge||4)+' m',slam:w=>'ground slam · '+(w.heavy.radius||4)+' m',draw:w=>'full draw · pierces '+(w.heavy.pierce||0)+' foes'};
+const HEAVY={haul:'cast anchor · reel enemies in',rising:'rising slash',flurry:w=>'flurry of '+(w.heavy.hits||3)+' stabs',cleave:'sweeping cleave',concuss:'concussive blow · stuns',whirl:'whirlwind · strikes all around',lunge:w=>'lunge '+(w.heavy.lunge||4)+' m',slam:w=>'ground slam · '+(w.heavy.radius||4)+' m',draw:w=>'full draw · pierces '+(w.heavy.pierce||0)+' foes'};
 // "Hold: rising slash" style line for weapons with a charged attack; '' otherwise.
 export function heavyText(w){const hv=w?.heavy;if(!hv)return '';const d=HEAVY[hv.move];let t=typeof d==='function'?d(w):d||hv.move||'heavy blow';if(hv.bolts)t+=' · '+hv.bolts+' lightning strikes';if(hv.fire)t+=' · sets the ground ablaze';if(hv.wave==='ice')t+=' · looses a frost wave';if(hv.wave==='rift')t+=' · looses a rift crescent';return 'Hold: '+t;}
 const tabs=`<nav class="rpg-tabs" aria-label="Character menus"><button data-action="rpg-tab" data-view="hero">Character</button><button data-action="rpg-tab" data-view="armory">Equipment</button><button data-action="rpg-tab" data-view="spellbook">Spellbook</button></nav>`;

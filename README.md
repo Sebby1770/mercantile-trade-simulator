@@ -1,12 +1,36 @@
 # Mercantile — The Elderwood Road
 
-**8.0.0 · Stormbound Caravans** &nbsp; [Play in your browser](https://sebby1770.github.io/mercantile-trade-simulator/)
+**9.0.0 · The Jade Coast** &nbsp; [Play in your browser](https://sebby1770.github.io/mercantile-trade-simulator/)
 
-Ride out of Eldermere with a shipment of timber and 100 coin left in your purse. Follow the mill road to Mossbrook, make a profit and take your pick of the return cargo. Beyond the four castle towns, eight legends guard the wilds. The newest is a dragon who hunts in the rain above Ironhold.
+Sail a lateen-rigged cutter out of Pearlwatch. Trade saffron for sea silk, follow the gulls to a ruined palace and face the giant crab guarding its vault. Your ship shares a save, a purse and a hero with the land campaign. You can take your first sea job as soon as you arrive in Eldermere.
+
+![An Elf sailing the Kestrel towards Gullrock](docs/screenshots/coast.jpg)
+
+## Your first voyage
+
+1. Start or continue your journey. In any of the four market towns, press **Y** or tap **Coast** and choose **Travel to Pearlwatch**. The trip is free. Finish any active caravan delivery first.
+2. Explore the sea fort or press **Y** again. On the first morning, select **Load & sail** for Gullrock. Two units of saffron cost 24 coin. The buyer offers 66.
+3. The bow starts aimed at the harbour. Hold **W** to sail. Steer with **A/D** or the mouse, hold **Shift** for full sail and use **S** to reverse. On touchscreens, use the stick to move, drag to steer and hold **Sail** for speed.
+4. In the gold mooring ring, press **E** or tap **Dock**, then **Deliver** to bank your profit and 55 XP. You can also sail empty, change course with **Y** or stop along the way. Your buyer honours the quoted price overnight.
+
+![Pearlwatch market, its lighthouse and the sea fort](docs/screenshots/pearlwatch.jpg)
+
+### Make the crossing pay
+
+- Each harbour exports a different cargo. Pearlwatch sells saffron, Gullrock offers sea silk, Silkwind Key trades blue jade and the Sunken Crown yields black pearls. Each of the twelve directed routes pays once a day. Look for **High demand** before loading.
+- Return to **Shipyard** in Pearlwatch after two deliveries to commission the four-space Sunrunner for 100 coin. After five deliveries, 250 coin buys the six-space Dawnstar. Each upgrade adds 1.25 m/s.
+- Sail through floating chests to collect salvage. The eighth chest of the day pays 60 coin. At each dock, open **Fishing** and reel in as the float crosses the gold band. Catch all four species for a one-time bonus of 100 coin.
+- Open **Treasure** for clues to two lost compass needles. Find them on Gullrock and Silkwind Key. Bring both and the Sigil of the Deep to the shell throne inside Pearlwatch’s fort. Restoring the Pearl Compass earns 200 coin and 250 XP, boosts sailing speed by 12% and adds 6 coin to each salvage find.
+
+### Marrox, the Pearl Hoarder
+
+![Marrox defending the vault in the Sunken Crown](docs/screenshots/marrox.jpg)
+
+You can trade safely on the pier. Head inland to challenge **Marrox** around level 8. Parry the alternating claws, sidestep the charge and strike the glowing pearl with a heavy attack or storm magic. When the tide closes in, dodge inward and leave the centre before the last blast. Win the Sigil of the Deep and **Undertow**, an anchor axe that reels ordinary enemies into melee range. This optional hunt leaves the Hollow King’s seal unchanged.
+
+## Caravan deliveries
 
 ![Riding through the market towards Crownkeep on Thistle](docs/screenshots/caravan.jpg)
-
-## Your first delivery
 
 1. Choose a Human, Elf, Wizard or Ogre. Press **T** in Eldermere or visit the striped wagon near the market.
 2. Choose **The Mill Road** and select **Load & ride**. On the first morning, the two timber cost 20 coin. Bramble will be waiting in the town square, facing the first gold seal.
@@ -36,7 +60,7 @@ Dodge across the marked path or use Earthshatter during the windup to ground Vae
 
 ## Photo mode
 
-Press **P** or choose **Photo mode** from Pause. Drag to orbit on horseback or look around on foot. Scroll or pinch to zoom. Toggle the framing grid with **G**, reset with **R**, and save a PNG with **S**. The image leaves out the grid, menus, weapons in hand and route marker.
+Press **P** or choose **Photo mode** from Pause. Drag to orbit on horseback or at sea or look around on foot. Scroll or pinch to zoom. Toggle the framing grid with **G**, reset with **R**, and save a PNG with **S**. The image leaves out the grid, menus, weapons in hand and route marker.
 
 ## Play locally
 
@@ -78,8 +102,8 @@ Import this GitHub repository into Vercel with the repository root as the root d
 ## Legends of the Wild
 
 - **The valley** spans 600 m in each direction. North of Mossbrook and Ironhold lie the snowbound **Frostfang Highlands**, the outpost of **Frostwatch**, and a walkable frozen tarn where the River Wren rises, reached over a third bridge. To the southwest is the drowned **Mirefen Marsh**, with bog pools that slow you. To the east is the ashen **Cinder Reach**, where lava pools burn. Each region has its own weather, ground colouring, fog and ambient sound.
-- **Waystones.** Twelve standing stones attune when you walk up to them. Press **E** at an attuned stone to travel to another one for 12 coin and an hour of travel. You cannot fast travel during a legendary battle or while carrying sealed freight.
-- **Eight legendary bosses** each have three phases and attacks with visible warnings. Magenta-red signals an unblockable attack. The four original hunts remain available.
+- **Waystones.** Thirteen standing stones attune when you walk up to them. Press **E** at an attuned stone to travel to another one for 12 coin and an hour of travel. You cannot fast travel during a legendary battle or while carrying sealed freight.
+- **Nine legendary bosses** each have three phases and attacks with visible warnings. Magenta-red signals an unblockable attack. The four original hunts remain available.
   - **Hrimfang, Wyrm of the White Pass**, in the Frostfang Highlands: bites, tail sweeps, frost breath, ice spikes, a glacial nova and icicle rain.
   - **Morwen, the Mire Witch**, in Mirefen Marsh: hex bolts, bog pools, a blink step, drowned thralls, thorn lashes and a wailing hex.
   - **Pyrrhus, the Cinder Colossus**, in Cinder Reach: molten slams, magma sweeps, quake stomps, fire waves, falling cinders and eruptions.
@@ -112,19 +136,20 @@ Import this GitHub repository into Vercel with the repository root as the root d
 ![The Ironbound, Moonwood Ranger, Astral Scholar and Stoneborn](docs/screenshots/heroes.png)
 
 - **Four playable characters** with a rotating 3D preview: Human Ironbound, Elf Moonwood Ranger, Wizard Astral Scholar, and Ogre Stoneborn. Each has distinct health, mana, movement, combat bonuses, starting equipment, and spell access. Change character in a settlement without resetting your trading journey. Skill points raise spells to rank 3, and slain legends grant lasting boons.
-- **29 weapons** including eight legendary rewards. Browse gear and ammunition at the equipment shops. Try a three-hit melee combo, charge a heavy blow or fire a seeking bolt. Switch between owned weapons anywhere.
+- **30 weapons** including nine legendary rewards. Browse gear and ammunition at the equipment shops. Try a three-hit melee combo, charge a heavy blow or fire a seeking bolt. Switch between owned weapons anywhere.
 - **24 spells** ranging from Fireball and Chain lightning to Mirror image, Gravity well and Stoneskin. The Wizard starts with all of them. Bind four to your hotbar and spend skill points to improve them.
-- **21 wilderness encounters and eight legendary bosses** with 14 types of ordinary enemies, including thorn harts, prism moths and dune stingers. Guard, parry or dodge incoming attacks, earn coins and experience, and progress through twenty levels. Towns are safe areas. Defeated ordinary foes return the next day. Falling in battle returns you to Eldermere for a limited coin fee.
+- **21 wilderness encounters and nine legendary bosses** with 14 types of ordinary enemies, including thorn harts, prism moths and dune stingers. Guard, parry or dodge incoming attacks, earn coins and experience, and progress through twenty levels. Towns are safe areas. Defeated ordinary foes return the next day. Falling in battle returns you to Eldermere for a limited coin fee.
 - **Improved presentation**: textured ground, stone and timber, smoother vegetation, wind animation, a procedural cloud and star sky, animated river shading, warm lights, environment lighting, and bloom in High quality. Visible 3D weapons, animated enemies and distinct spell effects bring combat into the world.
 - Existing Elderwood saves gain a character profile on loading, keeping their coins, inventory and merchant progress. The Captain’s Chart save remains separate.
 
 ## The valley
 
-- **Four walkable settlements** with different architecture, merchants, and supply/demand: Eldermere supplies timber and cloth, Mossbrook grows grain and wool, Ironhold forges iron, and Frostwatch sells herbs and mushrooms but pays well for grain. The guild charter still counts the three original market towns.
+- **Four caravan towns** with different architecture, merchants, and supply/demand: Eldermere supplies timber and cloth, Mossbrook grows grain and wool, Ironhold forges iron, and Frostwatch sells herbs and mushrooms but pays well for grain. The guild charter still counts the three original market towns.
+- **Pearlwatch** has a walkable sea fort, a spice exchange, three harbour traders and a jetty. Its six harbourside houses and lighthouse are exterior scenery.
 - **32 enterable buildings** with opening doors, collision, beds, shelves, fireplaces, tables, and in-world shop signs. Innkeepers trade and offer a bed until morning.
-- **32 named residents** with contextual dialogue, including eight roaming characters, eight medieval goods, finite stock, quantity controls, cost tracking, and satchel upgrades.
+- **35 named residents** with contextual dialogue, including eight roaming characters, eight medieval goods, finite stock, quantity controls, cost tracking, and satchel upgrades.
 - **A guild campaign**, repeatable delivery contracts, a persistent journal, settlement discoveries, and a 1,000-coin goal. Continue playing after earning the guild charter.
-- **A living landscape** with a river, four bridges, a frozen tarn, marsh and lava fields, golden woods, luminous mushrooms, sand dunes, a storm plateau, twelve waystones, a windmill, wheat fields, an old stone circle, oak and pine woods, grass, flowers, and harvestable herbs, berries, and mushrooms.
+- **A living landscape** with a river, four bridges, a frozen tarn, marsh and lava fields, golden woods, luminous mushrooms, sand dunes, a storm plateau, a navigable bay, thirteen waystones, a windmill, wheat fields, an old stone circle, oak and pine woods, grass, flowers, and harvestable herbs, berries, and mushrooms.
 - **Four ground animal species**: sheep, deer, rabbits, and chickens; plus flying birds and evening fireflies. Deer and rabbits flee when approached. Observe wildlife to record discoveries.
 - **Time of day**, warm evening light, night lighting, changing daily market events, procedural birdsong and footsteps, stamina and sprinting.
 - **Keyboard, mouse, and touch controls**, mouse-drag fallback, adjustable sensitivity, low graphics mode, and reduced camera motion.
@@ -138,6 +163,7 @@ Import this GitHub repository into Vercel with the repository root as the root d
 | Mouse | Look; hold and drag if mouse capture is unavailable |
 | Shift | Run or gallop |
 | H | Mount or dismount outdoors. Entering a boss fight dismounts you |
+| Y | Jade Coast, voyages, fishing, shipyard and treasure |
 | T | Caravan Guild, freight, stables and trading posts |
 | P | Photo mode |
 | E | Speak, trade, open/close a door, gather, observe, travel by waystone, or call a legend's echo |
@@ -213,6 +239,8 @@ The Node tests cover transaction invariants, profitable routes, cargo limits, ex
 | `web/realm/controls.js` | Desktop and touch movement / look input |
 | `web/realm/ui.js` | Merchant dialogue, satchel, journal, waystone travel, settings and maps |
 | `web/realm/audio.js` | Music, region ambience, effects and combat sounds |
+| `web/realm/coast.js`, `voyages.js`, `harbour-ui.js` | Navigation, coastal trade, salvage, fishing and the Pearl Compass |
+| `web/realm/pearlwatch.js`, `seascape.js`, `sailboat.js`, `reef-crab.js` | Sea fort, islands, ocean, ships and Marrox |
 | `web/realm/ledger.js`, `freight.js`, `guild-ui.js`, `trade-desk.js` | Market terms, deliveries, posts, ranks and merchant comparisons |
 | `web/realm/journey.js`, `mount.js`, `horse.js`, `rider.js`, `stables.js`, `caravans.js` | Mounted controls, animated horses and riders, town wagons and road markers |
 | `web/realm/storm-drake.js`, `postcard.js` | Vaelith’s articulated model and in-game photography |
@@ -224,9 +252,10 @@ The Node tests cover transaction invariants, profitable routes, cargo limits, ex
 | `tests/legends.test.mjs` | Migration, spell ranks, melee, parry, dodge, poise, bosses, hazards, new spells and world checks |
 | `tests/guild.test.mjs` | Bounties, brewing, tonics, legend echoes, bestiary and 6.0 save migration |
 | `tests/characters.test.mjs`, `tests/frontiers.test.mjs`, `tests/wild-hunts.test.mjs` | Character rigs, navigation, markets, hunts, combat and rewards |
+| `tests/voyages.test.mjs`, `tests/tide.test.mjs`, `tests/pearlwatch.test.mjs`, `tests/sailboat.test.mjs` | Sailing routes, saves, rewards, encounters, port access and rigging |
 | `tests/caravans.test.mjs`, `tests/freight.test.mjs`, `tests/trade-desk.test.mjs`, `tests/mount.test.mjs`, `tests/storm.test.mjs` | Mounted routes, contracts, trading, riding animation and the storm encounter |
 | `tests/test_*.py` | Legacy engine and API tests |
 
 An optional, feature-detected WebMCP interface exposes the current journey and opens the journal, map or satchel. Browsers without WebMCP support ignore it. Live WebMCP registration has not been verified in a supported browser context.
 
-See the [Stormbound art and music credits](docs/stormbound-art.md), [previous title illustration prompt](docs/elderwood-art.md) and [release history](CHANGELOG.md).
+See the [Jade Coast artwork and prompts](docs/jade-coast-art.md), [Stormbound art and music credits](docs/stormbound-art.md), [previous title illustration prompt](docs/elderwood-art.md) and [release history](CHANGELOG.md).
