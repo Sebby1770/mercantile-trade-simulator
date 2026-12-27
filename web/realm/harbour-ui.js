@@ -12,10 +12,13 @@ function welcome(s){
 }
 function shipyard(s,t){
   const c=s.coast,ship=upgrades[c.tier],next=upgrades[c.tier+1];
+  const record=c.trips
+    ?`You’ve delivered ${c.trips} shipment${c.trips===1?'':'s'} for ${c.earned} coin in profit.`
+    :'Choose a buyer in Voyages to earn your first upgrade.';
   const needed=next?next.trips-c.trips:0;
   const reason=next&&(needed>0?needed+' more sale'+(needed===1?'':'s')+' required':s.coins<next.cost?'Need '+(next.cost-s.coins)+' more coin':null);
   return `<div class="sea-feature">${painting(ports[0])}<div><small>Shipwright · Olin</small><h3>${ship.name}</h3>
-    <p>${ship.detail} Your crew has delivered ${c.trips} shipments for ${c.earned} coin in profit.</p>
+    <p>${ship.detail} ${record}</p>
     ${next?`<p><b>${next.name} · ${next.cost} ◈</b><br>${next.detail} Adds 1.25 m/s to your sailing speed.</p>
     ${button('upgrade',t!==ports[0]?'Visit Pearlwatch':reason||'Commission '+next.name,'',!!reason||t!==ports[0],'accent')}`:'<p>All ship upgrades complete.</p>'}</div></div>`;
 }
@@ -52,6 +55,9 @@ function treasure(s){
 }
 function orders(s,t){
   const c=s.coast,shipment=contract(c);
+  const guidance=!shipment?'Dock inside the gold ring, then choose Deliver. Orders refresh at dawn.'
+    :c.cargo.to===t.id?'Your buyer is here. Choose Deliver above to collect payment.'
+    :`Your hold is full. Choose Sail to buyer to deliver at ${port(c.cargo.to).name}.`;
   const cards=ports.filter(d=>d!==t).map(d=>{
     const o=offer(t,d,s.day,c.tier),sold=c.sold.includes(o.key),reason=sold?'Sold today':o.cost>s.coins?'Need '+(o.cost-s.coins)+' more coin':'';
     return `<article>${painting(d)}<div><small>${Math.round(distance({x:t.berth[0],z:t.berth[1]},d.berth))} m ${!shipment&&o.premium?' · High demand':''}</small><h3>${d.name}</h3>
@@ -61,14 +67,17 @@ function orders(s,t){
   }).join('');
   return `${shipment?`<div class="sea-load"><span>${shipment.count} × ${port(c.cargo.from).goods} for ${port(c.cargo.to).name}</span>${c.cargo.to===t.id?button('sell','Deliver · +'+shipment.payment+' ◈','','','accent'):'<b>'+shipment.payment+' ◈ on delivery</b>'}</div>`:''}
     <div class="sea-orders">${cards}</div>
-    <p class="harbour-note">Choose a buyer to set sail. At the marked ring, use Interact to dock and collect payment. Orders reset at dawn.</p>
+    <p class="harbour-note">${guidance}</p>
     ${t===ports[0]&&!shipment?button('passage','Return to Eldermere · Free','','','quiet'):''}`;
 }
 function atSea(s){
   const c=s.coast,near=alongside(s.position);
+  const controls=globalThis.matchMedia?.('(pointer:coarse)').matches
+    ?'Push the stick up to sail or down to reverse. Drag to steer and hold Sail for speed.'
+    :'Steer with A and D or turn the camera. Hold W to sail, S to back up and Shift for full sail.';
   return `<div class="sea-load"><span>${c.cargo?port(c.cargo.from).goods+' for '+port(c.cargo.to).name+' · '+contract(c).payment+' ◈':'Empty hold · '+c.salvage.length+' / 8 wrecks salvaged today'}</span>${near?button('dock','Dock at '+near.name,'',false,'accent'):button('resume','Resume sailing')}</div>
     <div class="sea-orders sea-chart">${ports.map(t=>`<article>${painting(t)}<div><small>${Math.round(distance(s.position,t.berth))} m ${c.visits.includes(t.id)?'· Visited':''}</small><h3>${t.name}</h3><p>${t.detail}</p>${button('target',t.id===c.target?'Current course':'Mark harbour',t.id,t.id===c.target)}</div></article>`).join('')}</div>
-    <p class="harbour-note">Steer with A and D or turn the camera. Hold W to sail, S to back up and Shift for full sail. Run through floating chests to salvage them.</p>`;
+    <p class="harbour-note">${controls} Sail through floating chests to salvage them.</p>`;
 }
 export function coastPanel(s,tab){
   const c=s.coast,t=c.sailing?null:landPort(s.position);

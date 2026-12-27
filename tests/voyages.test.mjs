@@ -5,6 +5,7 @@ import {freshState,parseSave,nextDay} from '../web/realm/economy.js';
 import {rewardBoss} from '../web/realm/rpg.js';
 import {guildAction} from '../web/realm/freight.js';
 import {ports,flotsam,port,waterAt,navigable,navigate,alongside,distance,relics,throne,compassParts} from '../web/realm/coast.js';
+import {coastPanel} from '../web/realm/harbour-ui.js';
 import {freshCoast,voyage,offer,contract,salvage} from '../web/realm/voyages.js';
 import {createSeascape} from '../web/realm/seascape.js';
 import {blocksAt,moveWithCollision} from '../web/realm/world.js';
@@ -91,6 +92,21 @@ test('sea salvage and fishing respect daily and one-time rewards',()=>{
   assert.equal(s.coins-initial,7*12+60);
   nextDay(s);assert.ok(salvage(s));assert.equal(s.coast.species.length,4);
   assert.deepEqual(s.coast.fished,[]);
+});
+test('harbour directions follow the active buyer and shipyard tally',()=>{
+  const s=start();
+  const yard=()=>coastPanel(s,'yard').html;
+  const directions=()=>coastPanel(s,'voyage').html;
+  assert.match(yard(),/first upgrade/);
+  action(s,'load','gull');action(s,'dock');
+  assert.match(directions(),/deliver at Gullrock/);
+  action(s,'sail','gull');reach(s,'gull');
+  assert.match(directions(),/Your buyer is here/);
+  action(s,'sell');
+  assert.match(yard(),/1 shipment for 42 coin/);
+  action(s,'load','pearl');reach(s,'pearl');action(s,'sell');
+  assert.match(yard(),/2 shipments for 80 coin/);
+  assert.match(yard(),/Commission Sunrunner/);
 });
 test('the shipyard ties upgrades to deliveries, keeps and charges each upgrade once',()=>{
   const s=start();s.coins=1000;
